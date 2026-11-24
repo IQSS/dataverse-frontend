@@ -19,6 +19,7 @@
     "getGuestbook": "Something went wrong getting the guestbook. Try again later.",
     "editGuestbook": "Something went wrong editing the guestbook. Try again later.",
     "getGuestbookResponses": "Something went wrong getting guestbook responses. Try again later.",
+    "checkGuestbookResponses": "Could not check this guestbook’s responses. Changes have not been saved. Please try again.",
     "toggleEnabled": "Something went wrong updating the guestbook status. Try again later.",
     "downloadResponses": "Something went wrong downloading guestbook responses. Try again later."
   },
@@ -100,7 +101,12 @@
     "cancel": "Cancel"
   },
   "edit": {
-    "title": "Edit Dataset Guestbook"
+    "title": "Edit Dataset Guestbook",
+    "responsesWarning": "This guestbook has collected responses. Saving changes on affected Dataverse versions can permanently delete the answers to its custom questions, even if you only rename the guestbook.",
+    "confirmSaveTitle": "Save changes to a guestbook with responses?",
+    "confirmSaveMessage": "Continuing may permanently delete collected custom-question answers. This cannot be undone.",
+    "confirmationNotPreservation": "Confirming in this interface does not preserve or restore these answers.",
+    "saveAnyway": "Save anyway"
   },
   "responses": {
     "title": "Guestbook Responses",
