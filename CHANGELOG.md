@@ -21,6 +21,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
+- Display localized, human-readable publication relation labels in metadata editing and dataset metadata while preserving stored values. (#1041)
 - Navigate back to the dataset page instead of the collection page when clicking Cancel on the edit dataset metadata page. (#1146)
 - Show success toast notification when dataset publishing completes. (#1129)
 - Allow plain text URLs to be clickable in dataset description and metadata fields. (#1147)
