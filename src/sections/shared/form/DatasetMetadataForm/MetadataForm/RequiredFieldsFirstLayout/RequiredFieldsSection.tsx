@@ -1,8 +1,18 @@
 import { type ReactNode } from 'react'
+import { type MetadataField } from '@/metadata-block-info/domain/models/MetadataBlockInfo'
 import { type DatasetTemplateInstruction } from '@/templates/domain/models/Template'
 import { MetadataFormField } from '../MetadataBlockFormFields/MetadataFormField'
 import { RequiredFieldsHelper, type RequiredFieldEntry } from './RequiredFieldsHelper'
 import styles from './RequiredFieldsFirstLayout.module.scss'
+
+const keepOnlyRequiredChildFields = (field: MetadataField): MetadataField => {
+  const childFields = Object.entries(field.childMetadataFields ?? {})
+  const requiredChildFields = childFields.filter(([, childField]) => childField.isRequired)
+
+  if (requiredChildFields.length === 0) return field
+
+  return { ...field, childMetadataFields: Object.fromEntries(requiredChildFields) }
+}
 
 interface RequiredFieldsSectionProps {
   entries: RequiredFieldEntry[]
@@ -28,7 +38,9 @@ export const RequiredFieldsSection = ({
           key={group.blockName}
           className={styles['block-group']}
           data-testid={`required-fields-block-${group.blockName}`}>
-          <h3 className={styles['block-heading']}>{group.blockDisplayName}</h3>
+          {groups.length > 1 && (
+            <h3 className={styles['block-heading']}>{group.blockDisplayName}</h3>
+          )}
 
           {group.entries.map((entry) => {
             const formName = RequiredFieldsHelper.getFormName(entry)
@@ -36,7 +48,7 @@ export const RequiredFieldsSection = ({
             return (
               <div key={formName} className={styles['field-container']} data-field-name={formName}>
                 <MetadataFormField
-                  metadataFieldInfo={entry.field}
+                  metadataFieldInfo={keepOnlyRequiredChildFields(entry.field)}
                   metadataBlockName={entry.blockName}
                   datasetTemplateInstructions={datasetTemplateInstructions}
                 />

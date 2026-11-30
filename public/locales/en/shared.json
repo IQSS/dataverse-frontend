@@ -94,7 +94,17 @@
       "submissionSuccess": "Form submission successful"
     },
     "saveDataset": "Save Dataset",
+    "layoutToggle": {
+      "label": "Form layout",
+      "simple": "Simple view",
+      "full": "Full view",
+      "simpleTooltip": "Only the required fields, to create the dataset quickly. Add the rest later by editing the dataset.",
+      "fullTooltip": "All the metadata fields, grouped by metadata block."
+    },
     "requiredFieldsFirst": {
+      "required": {
+        "title": "Required fields"
+      },
       "stillNeeded": {
         "title": "Still needed",
         "summary_one": "{{count}} required field is empty",
@@ -110,11 +120,13 @@
       },
       "optional": {
         "title": "Optional fields",
-        "summary_one": "{{count}} field",
-        "summary_other": "{{count}} fields",
+        "summary_one": "{{count}} field, all optional",
+        "summary_other": "{{count}} fields, all optional",
         "more": "and {{count}} more"
       },
       "counter": {
+        "progress": "{{filled}} of {{total}} required fields filled",
+        "progressLabel": "Required fields progress",
         "stillEmpty_one": "{{count}} required field still empty",
         "stillEmpty_other": "{{count}} required fields still empty",
         "goToNext": "Go to the next one",

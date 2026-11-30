@@ -6,42 +6,43 @@ import styles from './RequiredFieldsFirstLayout.module.scss'
 
 interface RequiredFieldsCounterProps {
   requiredFields: RequiredFieldEntry[]
-  onGoToField: (controlName: string) => void
 }
 
 /**
- * The small counter next to the Save button: how many required fields are still empty, with a link
- * that jumps to the next one.
+ * The small progress indicator next to the Save button: how many required fields are filled in.
  */
-export const RequiredFieldsCounter = ({
-  requiredFields,
-  onGoToField
-}: RequiredFieldsCounterProps) => {
+export const RequiredFieldsCounter = ({ requiredFields }: RequiredFieldsCounterProps) => {
   const { t } = useTranslation('shared', {
     keyPrefix: 'datasetMetadataForm.requiredFieldsFirst.counter'
   })
-  const { emptyCount, allFilled, nextEmptyControlName } = useRequiredFieldsStatus(requiredFields)
+  const { totalCount, emptyCount, allFilled } = useRequiredFieldsStatus(requiredFields)
 
   if (requiredFields.length === 0) return null
 
+  const filledCount = totalCount - emptyCount
+
   return (
     <div
-      className={cn(styles.counter, allFilled ? styles['counter-done'] : styles['counter-pending'])}
+      className={cn(styles.counter, allFilled && styles['counter-done'])}
       role="status"
       data-testid="required-fields-counter">
-      {allFilled ? (
-        t('allFilled')
-      ) : (
-        <>
-          <span>{t('stillEmpty', { count: emptyCount })}</span>
-          <button
-            type="button"
-            className={styles['counter-link']}
-            onClick={() => nextEmptyControlName && onGoToField(nextEmptyControlName)}>
-            {t('goToNext')}
-          </button>
-        </>
-      )}
+      <div
+        className={styles['counter-bar']}
+        role="progressbar"
+        aria-label={t('progressLabel')}
+        aria-valuemin={0}
+        aria-valuemax={totalCount}
+        aria-valuenow={filledCount}>
+        <div
+          className={styles['counter-bar-fill']}
+          style={{ width: `${(filledCount / totalCount) * 100}%` }}
+        />
+      </div>
+      <span className={styles['counter-text']}>
+        {allFilled
+          ? `\u2713 ${t('allFilled')}`
+          : t('progress', { filled: filledCount, total: totalCount })}
+      </span>
     </div>
   )
 }
