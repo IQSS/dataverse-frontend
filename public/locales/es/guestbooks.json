@@ -19,6 +19,7 @@
     "getGuestbook": "Algo salió mal al obtener el libro de visitas. Inténtalo de nuevo más tarde.",
     "editGuestbook": "Algo salió mal al editar el libro de visitas. Inténtalo de nuevo más tarde.",
     "getGuestbookResponses": "Algo salió mal al obtener las respuestas del libro de visitas. Inténtalo de nuevo más tarde.",
+    "checkGuestbookResponses": "No se pudieron comprobar las respuestas de este libro de visitas. Los cambios no se han guardado. Inténtalo de nuevo.",
     "toggleEnabled": "Algo salió mal al actualizar el estado del libro de visitas. Inténtalo de nuevo más tarde.",
     "downloadResponses": "Algo salió mal al descargar las respuestas del libro de visitas. Inténtalo de nuevo más tarde."
   },
@@ -100,7 +101,12 @@
     "cancel": "Cancelar"
   },
   "edit": {
-    "title": "Editar libro de visitas del dataset"
+    "title": "Editar libro de visitas del dataset",
+    "responsesWarning": "Este libro de visitas ha recopilado respuestas. Guardar cambios en las versiones afectadas de Dataverse puede eliminar permanentemente las respuestas a sus preguntas personalizadas, incluso si solo cambias el nombre del libro de visitas.",
+    "confirmSaveTitle": "¿Guardar cambios en un libro de visitas con respuestas?",
+    "confirmSaveMessage": "Continuar puede eliminar permanentemente las respuestas recopiladas a las preguntas personalizadas. Esta acción no se puede deshacer.",
+    "confirmationNotPreservation": "Confirmar en esta interfaz no conserva ni restaura estas respuestas.",
+    "saveAnyway": "Guardar de todos modos"
   },
   "responses": {
     "title": "Respuestas del libro de visitas",
