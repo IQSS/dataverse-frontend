@@ -5,6 +5,8 @@ import { MetadataFormField } from '../MetadataBlockFormFields/MetadataFormField'
 import { RequiredFieldsHelper, type RequiredFieldEntry } from './RequiredFieldsHelper'
 import styles from './RequiredFieldsFirstLayout.module.scss'
 
+const CITATION_BLOCK_NAME = 'citation'
+
 const keepOnlyRequiredChildFields = (field: MetadataField): MetadataField => {
   const childFields = Object.entries(field.childMetadataFields ?? {})
   const requiredChildFields = childFields.filter(([, childField]) => childField.isRequired)
@@ -39,7 +41,14 @@ export const RequiredFieldsSection = ({
           className={styles['block-group']}
           data-testid={`required-fields-block-${group.blockName}`}>
           {groups.length > 1 && (
-            <h3 className={styles['block-heading']}>{group.blockDisplayName}</h3>
+            <h3
+              className={
+                group.blockName === CITATION_BLOCK_NAME
+                  ? 'visually-hidden'
+                  : styles['block-heading']
+              }>
+              {group.blockDisplayName}
+            </h3>
           )}
 
           {group.entries.map((entry) => {

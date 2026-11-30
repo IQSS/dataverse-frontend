@@ -184,6 +184,56 @@ metadataBlockInfoRepositoryRequiringMoreFields.getDisplayedOnCreateByCollectionI
   })
 }
 
+const metadataBlockInfoRepositoryRequiringOnlyCitationFields = new MetadataBlockInfoMockRepository()
+metadataBlockInfoRepositoryRequiringOnlyCitationFields.getDisplayedOnCreateByCollectionId = () => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(
+        MetadataBlockInfoMother.getByCollectionIdDisplayedOnCreateTrue().map((block) =>
+          block.name === 'citation'
+            ? block
+            : {
+                ...block,
+                metadataFields: Object.fromEntries(
+                  Object.entries(block.metadataFields).map(([name, field]) => [
+                    name,
+                    {
+                      ...field,
+                      isRequired: false,
+                      childMetadataFields: field.childMetadataFields
+                        ? Object.fromEntries(
+                            Object.entries(field.childMetadataFields).map(([childName, child]) => [
+                              childName,
+                              { ...child, isRequired: false }
+                            ])
+                          )
+                        : undefined
+                    }
+                  ])
+                )
+              }
+        )
+      )
+    }, FakerHelper.loadingTimout())
+  })
+}
+
+export const OnlyCitationRequired: Story = {
+  render: () => (
+    <NotImplementedModalProvider>
+      <RepositoriesStoryProvider
+        collectionRepository={new CollectionMockRepository()}
+        datasetRepository={new DatasetMockRepository()}>
+        <CreateDataset
+          templateRepository={new TemplateMockRepository()}
+          metadataBlockInfoRepository={metadataBlockInfoRepositoryRequiringOnlyCitationFields}
+          collectionId={'collectionId'}
+        />
+      </RepositoriesStoryProvider>
+    </NotImplementedModalProvider>
+  )
+}
+
 export const CollectionRequiringMoreFields: Story = {
   render: () => (
     <NotImplementedModalProvider>
