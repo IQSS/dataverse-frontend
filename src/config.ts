@@ -20,10 +20,10 @@ const AppConfigSchema = z.object({
     logoutEndpoint: z.url(),
     localStorageKeyPrefix: z.string()
   }),
-  defaultLanguage: z.string(),
+  defaultLanguage: z.string().toLowerCase(),
   languages: z.array(
     z.object({
-      code: z.string(),
+      code: z.string().toLowerCase(),
       name: z.string()
     })
   ),
