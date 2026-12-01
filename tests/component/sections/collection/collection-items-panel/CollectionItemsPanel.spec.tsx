@@ -26,12 +26,26 @@ const items = CollectionItemsMother.createItems({
 
 const facets = CollectionItemsMother.createItemsFacets()
 
-const itemsWithCount: CollectionItemSubset = { items, facets, totalItemCount }
+const itemsWithCount: CollectionItemSubset = {
+  items,
+  facets,
+  totalItemCount,
+  countPerObjectType: {
+    collections: 20,
+    datasets: 40,
+    files: 140
+  }
+}
 
 const emptyItemsWithCount: CollectionItemSubset = {
   items: [],
   facets: [],
-  totalItemCount: 0
+  totalItemCount: 0,
+  countPerObjectType: {
+    collections: 0,
+    datasets: 0,
+    files: 0
+  }
 }
 
 function CollectionItemsPanel({
@@ -874,5 +888,45 @@ describe('CollectionItemsPanel', () => {
     cy.window().then((win) => {
       expect(win.sessionStorage.getItem('search_service')).to.be.null
     })
+  })
+
+  it('displays and updates type filter counts when search or filters change', () => {
+    const updatedItemsWithCount: CollectionItemSubset = {
+      items: items.slice(0, 3),
+      facets,
+      totalItemCount: 3,
+      countPerObjectType: {
+        collections: 1,
+        datasets: 2,
+        files: 0
+      }
+    }
+
+    getItems.onFirstCall().resolves(itemsWithCount)
+    getItems.onSecondCall().resolves(updatedItemsWithCount)
+
+    cy.customMount(
+      <CollectionItemsPanel
+        collectionId={ROOT_COLLECTION_ALIAS}
+        collectionRepository={collectionRepository}
+        collectionQueryParams={{
+          pageQuery: 1,
+          searchQuery: undefined,
+          typesQuery: undefined,
+          filtersQuery: undefined
+        }}
+        addDataSlot={null}
+      />
+    )
+
+    cy.findByRole('checkbox', { name: 'Collections (20)' }).should('exist')
+    cy.findByRole('checkbox', { name: 'Datasets (40)' }).should('exist')
+    cy.findByRole('checkbox', { name: 'Files (140)' }).should('exist')
+
+    cy.findByPlaceholderText('Search this collection...').type('darwin{enter}')
+
+    cy.findByRole('checkbox', { name: 'Collections (1)' }).should('exist')
+    cy.findByRole('checkbox', { name: 'Datasets (2)' }).should('exist')
+    cy.findByRole('checkbox', { name: 'Files (0)' }).should('exist')
   })
 })

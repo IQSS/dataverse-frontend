@@ -80,7 +80,8 @@ export class CollectionJSDataverseRepository implements CollectionRepository {
         paginationInfo?.pageSize,
         paginationInfo?.offset,
         searchCriteria,
-        searchService
+        searchService,
+        true
       )
       .then((jsCollectionItemSubset) => {
         const collectionItemsPreviewsMapped = JSCollectionItemsMapper.toCollectionItemsPreviews(
@@ -90,7 +91,8 @@ export class CollectionJSDataverseRepository implements CollectionRepository {
         return {
           items: collectionItemsPreviewsMapped,
           facets: jsCollectionItemSubset.facets,
-          totalItemCount: jsCollectionItemSubset.totalItemCount
+          totalItemCount: jsCollectionItemSubset.totalItemCount,
+          countPerObjectType: jsCollectionItemSubset.countPerObjectType
         }
       })
   }
