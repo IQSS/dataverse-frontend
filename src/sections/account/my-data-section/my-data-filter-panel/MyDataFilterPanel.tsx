@@ -69,6 +69,7 @@ export const MyDataFilterPanel = ({
               currentItemTypes={currentItemTypes}
               isLoadingCollectionItems={isLoadingCollectionItems}
               countPerObjectType={countPerObjectType}
+              onlyShowCountsForSelectedTypes={true}
             />
             <SeparationLine />
             <PublicationStatusFilters

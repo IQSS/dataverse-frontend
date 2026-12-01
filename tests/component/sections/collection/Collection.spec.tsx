@@ -25,7 +25,12 @@ const facets = CollectionItemsMother.createItemsFacets()
 const itemsWithCount: CollectionItemSubset = {
   items,
   facets,
-  totalItemCount: 200
+  totalItemCount: 200,
+  countPerObjectType: {
+    collections: 20,
+    datasets: 40,
+    files: 140
+  }
 }
 
 function Collection({
