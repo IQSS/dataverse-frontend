@@ -17,11 +17,13 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- `backendUrl` in `config.js` is now optional. When omitted or empty, the SPA uses the origin it is served from (e.g. when deployed as a war in the same Payara as Dataverse).
 - Rename the "View" action to "Preview" for guestbooks and dataset templates to match JSF. (#1006)
 
 ### Fixed
 
 - Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)
+- Format dates, file sizes, and counts using the active interface locale, preserving regional formatting such as es-MX even when translations fall back to es; normalize configured language-code casing for initialization and switching; use consistent 1024-based file-size units in search, detail, and download views; translate known file labels and search facets while preserving custom metadata and raw filter values. (#1063)
 - Navigate back to the dataset page instead of the collection page when clicking Cancel on the edit dataset metadata page. (#1146)
 - Show success toast notification when dataset publishing completes. (#1129)
 - Allow plain text URLs to be clickable in dataset description and metadata fields. (#1147)
