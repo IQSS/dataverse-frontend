@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
+import { toast } from 'react-toastify'
 import { Col, Row, Tabs } from '@iqss/dataverse-design-system'
 import styles from './Dataset.module.scss'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -32,6 +33,8 @@ import { DataverseInfoRepository } from '@/info/domain/repositories/DataverseInf
 import { useAnonymized } from './anonymized/AnonymizedContext'
 import { useDatasetRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { DatasetReviews } from './dataset-reviews/DatasetReviews'
+import { AlertMessageKey } from '@/alert/domain/models/Alert'
+import { DatasetNotAuthorized } from './dataset-not-authorized/DatasetNotAuthorized'
 
 interface DatasetProps {
   metadataBlockInfoRepository: MetadataBlockInfoRepository
@@ -52,7 +55,7 @@ export function Dataset({
 }: DatasetProps) {
   const { datasetRepository } = useDatasetRepositories()
   const { setIsLoading } = useLoading()
-  const { dataset, isLoading: isDatasetLoading } = useDataset()
+  const { dataset, isLoading: isDatasetLoading, isNotAuthorized } = useDataset()
   const { t } = useTranslation('dataset')
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -68,12 +71,13 @@ export function Dataset({
 
   useEffect(() => {
     if (publishInProgress && publishCompleted && dataset) {
+      toast.success(t('publishedAlert'))
       navigate(`${Route.DATASETS}?${QueryParamKey.PERSISTENT_ID}=${dataset.persistentId}`, {
         state: {},
         replace: true
       })
     }
-  }, [publishInProgress, publishCompleted, dataset, navigate])
+  }, [publishInProgress, publishCompleted, dataset, navigate, t])
 
   useEffect(() => {
     setIsLoading(isDatasetLoading)
@@ -81,6 +85,13 @@ export function Dataset({
 
   if (isDatasetLoading && !dataset) {
     return <DatasetSkeleton />
+  }
+
+  if (
+    isNotAuthorized ||
+    dataset?.alerts.some((alert) => alert.messageKey === AlertMessageKey.NOT_AUTHORIZED)
+  ) {
+    return <DatasetNotAuthorized />
   }
 
   if (!dataset) {
