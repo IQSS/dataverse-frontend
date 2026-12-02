@@ -23,6 +23,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 ### Fixed
 
 - Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)
+- Display localized, human-readable publication relation labels in metadata editing and dataset metadata while preserving stored values. (#1041)
 - Format dates, file sizes, and counts using the active interface locale, preserving regional formatting such as es-MX even when translations fall back to es; normalize configured language-code casing for initialization and switching; use consistent 1024-based file-size units in search, detail, and download views; translate known file labels and search facets while preserving custom metadata and raw filter values. (#1063)
 - Navigate back to the dataset page instead of the collection page when clicking Cancel on the edit dataset metadata page. (#1146)
 - Show success toast notification when dataset publishing completes. (#1129)
