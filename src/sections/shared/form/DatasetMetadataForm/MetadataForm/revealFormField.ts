@@ -33,7 +33,8 @@ function isLeafError(node: object): boolean {
 }
 
 /**
- * Opens every folded accordion section that hides the element, then scrolls to it and focuses it.
+ * Opens every folded accordion section or field group that hides the element, then scrolls to it
+ * and focuses it.
  * Used after a failed submit (to show the first invalid field) and by the "go to the next empty
  * required field" link.
  */
@@ -91,6 +92,18 @@ function openFoldedAccordionSectionsAround(element: HTMLElement): void {
       const headerButton = item?.querySelector<HTMLButtonElement>('button.accordion-button')
       if (headerButton?.classList.contains('collapsed')) headerButton.click()
     }
+
+    // A group of fields hidden behind a Show / Hide toggle (see FoldToggle)
+    if (
+      current.hasAttribute('data-folded-fields') &&
+      current.getAttribute('data-open') === 'false'
+    ) {
+      const toggle = document.querySelector<HTMLButtonElement>(
+        `button[aria-controls="${current.id}"]`
+      )
+      toggle?.click()
+    }
+
     current = current.parentElement
   }
 }

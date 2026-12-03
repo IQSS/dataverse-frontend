@@ -118,7 +118,80 @@
         "stillEmpty_one": "{{count}} campo obligatorio aún vacío",
         "stillEmpty_other": "{{count}} campos obligatorios aún vacíos",
         "goToNext": "Ir al siguiente",
-        "allFilled": "Todos los campos obligatorios están completos"
+        "allFilled": "Todos los campos obligatorios están completos",
+        "filledOfTotal": "{{filled}} de {{total}} campos obligatorios completados",
+        "allFilledOfTotal": "Los {{count}} campos obligatorios están completos",
+        "progress": "Campos obligatorios completados"
+      },
+      "folded": {
+        "show": "Mostrar",
+        "hide": "Ocultar"
+      },
+      "wording": {
+        "optional": {
+          "requiredTitle": "Campos obligatorios",
+          "prefilledTitle": "Precompletados",
+          "prefilledSummary_one": "{{count}} campo obligatorio completado desde tu cuenta o una plantilla",
+          "prefilledSummary_other": "{{count}} campos obligatorios completados desde tu cuenta o una plantilla",
+          "optionalTitle": "Campos opcionales",
+          "showFold_one": "Mostrar {{count}} campo opcional",
+          "showFold_other": "Mostrar {{count}} campos opcionales",
+          "hideFold": "Ocultar los campos opcionales",
+          "namesLabel": "Opcionales:",
+          "foldedCount_one": "{{count}} campo opcional",
+          "foldedCount_other": "{{count}} campos opcionales"
+        },
+        "details": {
+          "requiredTitle": "Necesarios para guardar",
+          "prefilledTitle": "Completados desde tu cuenta",
+          "prefilledSummary_one": "{{count}} campo, que aún puedes cambiar",
+          "prefilledSummary_other": "{{count}} campos, que aún puedes cambiar",
+          "optionalTitle": "Todo lo demás",
+          "showFold_one": "Añadir más detalles ({{count}} campo)",
+          "showFold_other": "Añadir más detalles ({{count}} campos)",
+          "hideFold": "Menos detalles",
+          "namesLabel": "También puedes añadir:",
+          "foldedCount_one": "{{count}} detalle más",
+          "foldedCount_other": "{{count}} detalles más"
+        },
+        "more": {
+          "requiredTitle": "Necesarios para crear el dataset",
+          "prefilledTitle": "Ya completados",
+          "prefilledSummary_one": "{{count}} campo, desde tu cuenta o una plantilla",
+          "prefilledSummary_other": "{{count}} campos, desde tu cuenta o una plantilla",
+          "optionalTitle": "Detalles que puedes añadir ahora o más tarde",
+          "showFold_one": "Más campos en este bloque ({{count}})",
+          "showFold_other": "Más campos en este bloque ({{count}})",
+          "hideFold": "Menos campos",
+          "namesLabel": "Más:",
+          "foldedCount_one": "{{count}} campo más",
+          "foldedCount_other": "{{count}} campos más"
+        }
+      },
+      "requiredSummary": {
+        "filledOfTotal": "{{filled}} de {{total}} completados",
+        "allFilled": "Todos completados"
+      },
+      "viewSwitch": {
+        "label": "Vista del formulario",
+        "simpleExpanded": {
+          "simple": "Sencilla",
+          "expanded": "Ampliada",
+          "simpleTip": "Los campos obligatorios, con los opcionales plegados en cada bloque.",
+          "expandedTip": "Todos los campos de todos los bloques."
+        },
+        "requiredAll": {
+          "simple": "Solo obligatorios",
+          "expanded": "Todos los campos",
+          "simpleTip": "Solo los campos obligatorios; los opcionales están a un clic en cada bloque.",
+          "expandedTip": "Todos los campos de todos los bloques."
+        },
+        "essentialsEverything": {
+          "simple": "Lo esencial",
+          "expanded": "Todo",
+          "simpleTip": "Lo que el dataset necesita para crearse; el resto está plegado en cada bloque.",
+          "expandedTip": "Todos los campos de todos los bloques."
+        }
       }
     }
   },

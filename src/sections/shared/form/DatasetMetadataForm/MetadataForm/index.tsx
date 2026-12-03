@@ -1,9 +1,9 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FieldErrors, FormProvider, useForm } from 'react-hook-form'
 import { useSession } from '@/sections/session/SessionContext'
-import { Alert, Button } from '@iqss/dataverse-design-system'
+import { Alert, Button, Tooltip } from '@iqss/dataverse-design-system'
 import { type MetadataBlockInfo } from '@/metadata-block-info/domain/models/MetadataBlockInfo'
 import { type DatasetMetadataFormValues } from '../MetadataFieldsHelper'
 import { type DatasetMetadataFormMode } from '..'
@@ -12,6 +12,10 @@ import { MetadataBlocksAccordion } from './MetadataBlocksAccordion'
 import { RequiredFieldsFirstLayout } from './RequiredFieldsFirstLayout/RequiredFieldsFirstLayout'
 import { RequiredFieldsCounter } from './RequiredFieldsFirstLayout/RequiredFieldsCounter'
 import { RequiredFieldsHelper } from './RequiredFieldsFirstLayout/RequiredFieldsHelper'
+import {
+  type CreateDatasetLayoutOptions,
+  DEFAULT_CREATE_DATASET_LAYOUT
+} from './RequiredFieldsFirstLayout/layoutOptions'
 import { RequiredFieldText } from '../../RequiredFieldText/RequiredFieldText'
 import { QueryParamKey, Route, RouteWithParams } from '@/sections/Route.enum'
 import { SeparationLine } from '@/sections/shared/layout/SeparationLine/SeparationLine'
@@ -32,6 +36,7 @@ interface FormProps {
   datasetLastUpdateTime?: string
   datasetTemplateInstructions?: DatasetTemplateInstruction[]
   datasetTypeName?: DatasetType['name']
+  layoutOptions?: CreateDatasetLayoutOptions
 }
 
 export const MetadataForm = ({
@@ -42,7 +47,8 @@ export const MetadataForm = ({
   datasetPersistentID,
   datasetLastUpdateTime,
   datasetTemplateInstructions,
-  datasetTypeName
+  datasetTypeName,
+  layoutOptions = DEFAULT_CREATE_DATASET_LAYOUT
 }: FormProps) => {
   const { datasetRepository } = useDatasetRepositories()
   const { user } = useSession()
@@ -69,6 +75,10 @@ export const MetadataForm = ({
   )
 
   usePrefillFieldsWithUserData({ mode, user, formDefaultValues, setValue })
+
+  // The view switch of the Create Dataset layouts under discussion: folded ("simple") or every field shown
+  const [expandedView, setExpandedView] = useState(layoutOptions.initialView === 'expanded')
+  const showViewSwitch = onCreateMode && layoutOptions.viewSwitch !== 'none'
 
   // On create mode the fields are laid out by what is still required, so we need to know which
   // fields are required and which values the form starts with (defaults plus the account prefill)
@@ -143,6 +153,30 @@ export const MetadataForm = ({
           noValidate={true}>
           <div className={styles['top-buttons-container']}>
             <RequiredFieldText />
+            {showViewSwitch && (
+              <div
+                className={styles['view-switch']}
+                role="group"
+                aria-label={t('datasetMetadataForm.requiredFieldsFirst.viewSwitch.label')}
+                data-testid="view-switch">
+                {(['simple', 'expanded'] as const).map((view) => {
+                  const selected = expandedView === (view === 'expanded')
+                  const wordsKey = `datasetMetadataForm.requiredFieldsFirst.viewSwitch.${layoutOptions.viewSwitch}`
+                  return (
+                    <Tooltip key={view} placement="top" overlay={t(`${wordsKey}.${view}Tip`)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={selected ? 'primary' : 'secondary'}
+                        aria-pressed={selected}
+                        onClick={() => setExpandedView(view === 'expanded')}>
+                        {t(`${wordsKey}.${view}`)}
+                      </Button>
+                    </Tooltip>
+                  )
+                })}
+              </div>
+            )}
             {onEditMode && (
               <div>
                 <Button type="submit" disabled={disableSubmitButton}>
@@ -184,6 +218,8 @@ export const MetadataForm = ({
                 accountPrefillValues={accountPrefillValues}
                 user={user}
                 datasetTemplateInstructions={datasetTemplateInstructions}
+                options={layoutOptions}
+                expanded={expandedView}
               />
             ) : (
               <MetadataBlocksAccordion
@@ -204,7 +240,11 @@ export const MetadataForm = ({
           )}
           <div className={styles['bottom-buttons-container']}>
             {onCreateMode && (
-              <RequiredFieldsCounter requiredFields={requiredFields} onGoToField={goToField} />
+              <RequiredFieldsCounter
+                requiredFields={requiredFields}
+                onGoToField={goToField}
+                progress={layoutOptions.progress}
+              />
             )}
             <div className={styles['bottom-buttons']}>
               <Button type="submit" disabled={disableSubmitButton}>

@@ -10,6 +10,7 @@ import { Alert } from '@iqss/dataverse-design-system'
 import { Template } from '@/templates/domain/models/Template'
 import { DatasetType } from '@/dataset/domain/models/DatasetType'
 import { CollectionInputLevel } from '@/collection/domain/models/CollectionInputLevel'
+import { type CreateDatasetLayoutOptions } from './MetadataForm/RequiredFieldsFirstLayout/layoutOptions'
 
 type DatasetMetadataFormProps =
   | {
@@ -22,6 +23,7 @@ type DatasetMetadataFormProps =
       datasetTemplate?: Template
       datasetTypeName?: DatasetType['name']
       collectionInputLevels?: CollectionInputLevel[]
+      layoutOptions?: CreateDatasetLayoutOptions
     }
   | {
       mode: 'edit'
@@ -33,6 +35,7 @@ type DatasetMetadataFormProps =
       datasetTemplate?: never
       datasetTypeName?: DatasetType['name']
       collectionInputLevels?: never
+      layoutOptions?: never
     }
 
 export type DatasetMetadataFormMode = 'create' | 'edit'
@@ -46,7 +49,8 @@ export const DatasetMetadataForm = ({
   datasetLastUpdateTime,
   datasetTemplate,
   datasetTypeName,
-  collectionInputLevels
+  collectionInputLevels,
+  layoutOptions
 }: DatasetMetadataFormProps) => {
   const { setIsLoading } = useLoading()
 
@@ -116,6 +120,7 @@ export const DatasetMetadataForm = ({
       datasetLastUpdateTime={datasetLastUpdateTime}
       datasetTemplateInstructions={datasetTemplate?.instructions}
       datasetTypeName={datasetTypeName}
+      layoutOptions={layoutOptions}
     />
   )
 }

@@ -86,3 +86,182 @@
     text-decoration-thickness: 2px;
   }
 }
+
+// Plain sections: a heading instead of an accordion header, used by the layouts that do not fold
+.plain-section + .plain-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dv-bs-border-color, #dee2e6);
+}
+
+.plain-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.plain-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.plain-summary {
+  margin-left: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--dv-bs-secondary-color, #6c757d);
+}
+
+.plain-preview {
+  margin: -0.5rem 0 1rem;
+  font-size: 0.875rem;
+  color: var(--dv-bs-secondary-color, #6c757d);
+}
+
+.fold-toggle {
+  padding: 0;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.in-block-toggle {
+  margin: 0.25rem 0 1rem;
+}
+
+// The counter as progress: "3 of 5 required fields filled", a thin bar underneath
+.progress-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 18rem;
+  font-size: 0.95rem;
+  color: #664d03;
+
+  :global(.progress) {
+    height: 0.5rem;
+  }
+
+  :global(.progress-bar) {
+    background-color: #997404;
+  }
+}
+
+.progress-counter-done {
+  color: #0f5132;
+
+  :global(.progress-bar) {
+    background-color: #198754;
+  }
+}
+
+.progress-counter-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+// Flat blocks: no accordion, a small label above each block after the first
+.flat-block + .flat-block {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dv-bs-border-color, #dee2e6);
+}
+
+.flat-block-heading {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #495057;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+// The markers of the folded optional fields of a block
+.squiggle-marker {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.25rem 0 1rem;
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+.squiggle-line {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  color: #adb5bd;
+}
+
+.band-marker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.25rem 0 1rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.9rem;
+  color: #495057;
+  background: repeating-linear-gradient(135deg, #f1f3f5 0 6px, #e9ecef 6px 12px);
+  border-top: 1px dashed #c9ced3;
+  border-bottom: 1px dashed #c9ced3;
+}
+
+.fade-fold {
+  position: relative;
+}
+
+.fade-fold-closed {
+  max-height: 4.5rem;
+  overflow: hidden;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0%) 0%, #fff 90%);
+    pointer-events: none;
+  }
+}
+
+.fade-toggle {
+  margin: 0 0 1rem;
+  text-align: center;
+}
+
+.names-marker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0 1rem;
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+.chip {
+  padding: 0.125rem 0.75rem;
+  font-size: 0.85rem;
+  color: #495057;
+  background: #fff;
+  border: 1px dashed #adb5bd;
+  border-radius: 999px;
+
+  &::before {
+    font-weight: 700;
+    color: #0d6efd;
+    content: '+ ';
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: #0d6efd;
+    border-color: #0d6efd;
+    border-style: solid;
+  }
+}
