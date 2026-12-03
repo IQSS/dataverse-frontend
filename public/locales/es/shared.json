@@ -101,7 +101,46 @@
       "submitting": "Formulario enviándose",
       "submissionSuccess": "Envío del formulario exitoso"
     },
-    "saveDataset": "Guardar dataset"
+    "saveDataset": "Guardar dataset",
+    "layoutToggle": {
+      "label": "Diseño del formulario",
+      "simple": "Vista simple",
+      "full": "Vista completa",
+      "simpleTooltip": "Solo los campos obligatorios, para crear el dataset rápidamente. Añade el resto después editando el dataset.",
+      "fullTooltip": "Todos los campos de metadatos, agrupados por bloque de metadatos."
+    },
+    "requiredFieldsFirst": {
+      "required": {
+        "title": "Campos obligatorios"
+      },
+      "stillNeeded": {
+        "title": "Pendientes",
+        "summary_one": "{{count}} campo obligatorio está vacío",
+        "summary_other": "{{count}} campos obligatorios están vacíos",
+        "allFilled": "Todos los campos obligatorios están completos"
+      },
+      "completed": {
+        "title": "Completados",
+        "summary": "Campos obligatorios ya completados, desde tu cuenta o una plantilla",
+        "fromAccount": "Desde tu cuenta:",
+        "orcid": "ORCID iD {{orcid}}",
+        "ror": "ROR ID {{ror}}"
+      },
+      "optional": {
+        "title": "Campos opcionales",
+        "summary_one": "{{count}} campo, todo opcional",
+        "summary_other": "{{count}} campos, todos opcionales",
+        "more": "y {{count}} más"
+      },
+      "counter": {
+        "progress": "{{filled}} de {{total}} campos obligatorios completados",
+        "progressLabel": "Progreso de los campos obligatorios",
+        "stillEmpty_one": "{{count}} campo obligatorio aún vacío",
+        "stillEmpty_other": "{{count}} campos obligatorios aún vacíos",
+        "goToNext": "Ir al siguiente",
+        "allFilled": "Todos los campos obligatorios están completos"
+      }
+    }
   },
   "collectionForm": {
     "fields": {

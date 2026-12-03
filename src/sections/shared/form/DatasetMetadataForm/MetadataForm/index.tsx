@@ -1,22 +1,47 @@
-import { useRef } from 'react'
+import cn from 'classnames'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FieldErrors, FormProvider, useForm } from 'react-hook-form'
 import { useSession } from '@/sections/session/SessionContext'
-import { Accordion, Alert, Button } from '@iqss/dataverse-design-system'
+import { Alert, Button, Tooltip } from '@iqss/dataverse-design-system'
 import { type MetadataBlockInfo } from '@/metadata-block-info/domain/models/MetadataBlockInfo'
 import { type DatasetMetadataFormValues } from '../MetadataFieldsHelper'
 import { type DatasetMetadataFormMode } from '..'
 import { SubmissionStatus, useSubmitDataset } from '../useSubmitDataset'
-import { MetadataBlockFormFields } from './MetadataBlockFormFields'
+import { MetadataBlocksAccordion } from './MetadataBlocksAccordion'
+import { RequiredFieldsFirstLayout } from './RequiredFieldsFirstLayout/RequiredFieldsFirstLayout'
+import { RequiredFieldsCounter } from './RequiredFieldsFirstLayout/RequiredFieldsCounter'
+import { RequiredFieldsHelper } from './RequiredFieldsFirstLayout/RequiredFieldsHelper'
 import { RequiredFieldText } from '../../RequiredFieldText/RequiredFieldText'
 import { QueryParamKey, Route, RouteWithParams } from '@/sections/Route.enum'
 import { SeparationLine } from '@/sections/shared/layout/SeparationLine/SeparationLine'
 import { usePrefillFieldsWithUserData } from './usePrefillFieldsWithUserData'
+import { revealFirstInvalidField } from './revealFormField'
 import { DatasetTemplateInstruction } from '@/templates/domain/models/Template'
 import { useDatasetRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { DatasetType } from '@/dataset/domain/models/DatasetType'
 import styles from './index.module.scss'
+
+type CreateLayout = 'simple' | 'full'
+
+const CREATE_LAYOUT_STORAGE_KEY = 'dataverse.createDataset.layout'
+
+const readStoredCreateLayout = (): CreateLayout => {
+  try {
+    return window.localStorage.getItem(CREATE_LAYOUT_STORAGE_KEY) === 'full' ? 'full' : 'simple'
+  } catch {
+    return 'simple'
+  }
+}
+
+const storeCreateLayout = (layout: CreateLayout) => {
+  try {
+    window.localStorage.setItem(CREATE_LAYOUT_STORAGE_KEY, layout)
+  } catch {
+    return
+  }
+}
 
 interface FormProps {
   mode: DatasetMetadataFormMode
@@ -47,8 +72,14 @@ export const MetadataForm = ({
 
   const viewedVersion = searchParams.get(QueryParamKey.VERSION)
 
-  const accordionRef = useRef<HTMLDivElement>(null)
   const formContainerRef = useRef<HTMLDivElement>(null)
+
+  const [createLayout, setCreateLayout] = useState<CreateLayout>(readStoredCreateLayout)
+
+  const changeCreateLayout = (layout: CreateLayout) => {
+    setCreateLayout(layout)
+    storeCreateLayout(layout)
+  }
 
   const onCreateMode = mode === 'create'
   const onEditMode = mode === 'edit'
@@ -68,6 +99,11 @@ export const MetadataForm = ({
 
   usePrefillFieldsWithUserData({ mode, user, formDefaultValues, setValue })
 
+  const requiredFields = useMemo(
+    () => (onCreateMode ? RequiredFieldsHelper.collectRequiredFields(metadataBlocksInfo) : []),
+    [onCreateMode, metadataBlocksInfo]
+  )
+
   const handleCancel = () => {
     if (onEditMode && datasetPersistentID) {
       const returnSearchParams = new URLSearchParams({
@@ -85,34 +121,9 @@ export const MetadataForm = ({
   }
 
   const onInvalidSubmit = (errors: FieldErrors<DatasetMetadataFormValues>) => {
-    if (!accordionRef.current) return
-    /*
-    Get the first metadata block accordion item with an error, and if it's collapsed, open it
-    Only for the case when accordion is closed, otherwise focus is already handled by react-hook-form
-    */
-    const firstMetadataBlockNameWithError = Object.keys(errors)[0]
-
-    const accordionItemsButtons: HTMLButtonElement[] = Array.from(
-      accordionRef.current.querySelectorAll('button.accordion-button')
-    )
-
-    accordionItemsButtons.forEach((button) => {
-      const parentItem = button.closest('.accordion-item')
-      const itemBlockName = parentItem?.id.split('-').pop()
-      const buttonIsCollapsed = button.classList.contains('collapsed')
-
-      if (itemBlockName === firstMetadataBlockNameWithError && buttonIsCollapsed) {
-        button.click()
-
-        setTimeout(
-          /* istanbul ignore next */ () => {
-            const focusedElement = document.activeElement
-            focusedElement?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          },
-          800
-        )
-      }
-    })
+    if (!formContainerRef.current) return
+    // Open any folded section hiding the first field with an error, then scroll to it and focus it
+    revealFirstInvalidField(formContainerRef.current, errors)
   }
 
   function onSubmitDatasetError() {
@@ -145,19 +156,27 @@ export const MetadataForm = ({
           noValidate={true}>
           <div className={styles['top-buttons-container']}>
             <RequiredFieldText />
-            {onEditMode && (
-              <div>
-                <Button type="submit" disabled={disableSubmitButton}>
-                  {t('saveChanges')}
-                </Button>
-                <Button
-                  withSpacing
-                  variant="secondary"
-                  type="button"
-                  onClick={handleCancel}
-                  disabled={submissionStatus === SubmissionStatus.IsSubmitting}>
-                  {t('cancel')}
-                </Button>
+            {onCreateMode && (
+              <div
+                className={styles['layout-toggle']}
+                role="group"
+                aria-label={t('datasetMetadataForm.layoutToggle.label')}>
+                {(['simple', 'full'] as const).map((layout) => (
+                  <Tooltip
+                    key={layout}
+                    placement="top"
+                    maxWidth={260}
+                    overlay={t(`datasetMetadataForm.layoutToggle.${layout}Tooltip`)}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={createLayout === layout ? 'primary' : 'secondary'}
+                      aria-pressed={createLayout === layout}
+                      onClick={() => changeCreateLayout(layout)}>
+                      {t(`datasetMetadataForm.layoutToggle.${layout}`)}
+                    </Button>
+                  </Tooltip>
+                ))}
               </div>
             )}
           </div>
@@ -177,24 +196,18 @@ export const MetadataForm = ({
             </Alert>
           )}
 
-          {metadataBlocksInfo.length > 0 && (
-            <Accordion defaultActiveKey="0" ref={accordionRef}>
-              {metadataBlocksInfo.map((metadataBlock, index) => (
-                <Accordion.Item
-                  eventKey={index.toString()}
-                  id={`metadata-block-item-${metadataBlock.name}`}
-                  key={metadataBlock.id}>
-                  <Accordion.Header>{metadataBlock.displayName}</Accordion.Header>
-                  <Accordion.Body>
-                    <MetadataBlockFormFields
-                      metadataBlock={metadataBlock}
-                      datasetTemplateInstructions={datasetTemplateInstructions}
-                    />
-                  </Accordion.Body>
-                </Accordion.Item>
-              ))}
-            </Accordion>
-          )}
+          {metadataBlocksInfo.length > 0 &&
+            (onCreateMode && createLayout === 'simple' ? (
+              <RequiredFieldsFirstLayout
+                requiredFields={requiredFields}
+                datasetTemplateInstructions={datasetTemplateInstructions}
+              />
+            ) : (
+              <MetadataBlocksAccordion
+                metadataBlocksInfo={metadataBlocksInfo}
+                datasetTemplateInstructions={datasetTemplateInstructions}
+              />
+            ))}
 
           <SeparationLine />
 
@@ -206,18 +219,25 @@ export const MetadataForm = ({
               {t('datasetMetadataForm.metadataTip.content')}
             </Alert>
           )}
-          <div className={styles['bottom-buttons-container']}>
-            <Button type="submit" disabled={disableSubmitButton}>
-              {onCreateMode ? t('datasetMetadataForm.saveDataset') : t('saveChanges')}
-            </Button>
-            <Button
-              withSpacing
-              variant="secondary"
-              type="button"
-              onClick={handleCancel}
-              disabled={submissionStatus === SubmissionStatus.IsSubmitting}>
-              {t('cancel')}
-            </Button>
+          <div
+            className={cn(
+              styles['bottom-buttons-container'],
+              onCreateMode && styles['bottom-buttons-container-sticky']
+            )}>
+            {onCreateMode && <RequiredFieldsCounter requiredFields={requiredFields} />}
+            <div className={styles['bottom-buttons']}>
+              <Button type="submit" disabled={disableSubmitButton}>
+                {onCreateMode ? t('datasetMetadataForm.saveDataset') : t('saveChanges')}
+              </Button>
+              <Button
+                withSpacing
+                variant="secondary"
+                type="button"
+                onClick={handleCancel}
+                disabled={submissionStatus === SubmissionStatus.IsSubmitting}>
+                {t('cancel')}
+              </Button>
+            </div>
           </div>
         </form>
       </FormProvider>
