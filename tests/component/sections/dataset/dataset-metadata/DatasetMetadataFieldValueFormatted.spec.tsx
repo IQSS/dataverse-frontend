@@ -1,3 +1,4 @@
+import i18next from '@/i18n'
 import { MetadataBlockInfoDisplayFormat } from '@/metadata-block-info/domain/models/MetadataBlockInfo'
 import {
   joinSubFields,
@@ -394,5 +395,87 @@ describe('DatasetMetadataFieldValueFormatted component', () => {
     )
 
     cy.contains(value)
+  })
+})
+
+describe('Dataset publication relation labels', () => {
+  const relationTypes = {
+    IsCitedBy: ['Is Cited By', 'Es citado por'],
+    Cites: ['Cites', 'Cita'],
+    IsSupplementTo: ['Is Supplement To', 'Es suplemento de'],
+    IsSupplementedBy: ['Is Supplemented By', 'Es complementado por'],
+    IsReferencedBy: ['Is Referenced By', 'Es referenciado por'],
+    References: ['References', 'Referencia']
+  }
+  const displayFormat: MetadataBlockInfoDisplayFormat = {
+    name: 'citation',
+    displayName: 'Citation Metadata',
+    fields: {
+      publication: {
+        displayFormat: '',
+        type: 'NONE',
+        title: 'Related Publication',
+        description: ''
+      },
+      publicationRelationType: {
+        displayFormat: '#VALUE:',
+        type: 'TEXT',
+        title: 'Relation Type',
+        description: ''
+      },
+      publicationCitation: {
+        displayFormat: '#VALUE',
+        type: 'TEXTBOX',
+        title: 'Citation',
+        description: ''
+      }
+    }
+  }
+
+  afterEach(() => cy.wrap(i18next.changeLanguage('en')))
+
+  const languages = ['en', 'es']
+  languages.forEach((language, localeIndex) => {
+    it(`renders all six localized labels in ${language} without mutating metadata`, () => {
+      const metadata = Object.keys(relationTypes).map((value) => ({
+        publicationRelationType: value,
+        publicationCitation: `Publication ${value}`
+      }))
+      cy.wrap(i18next.changeLanguage(language)).then(() => {
+        cy.customMount(
+          <DatasetMetadataFieldValueFormatted
+            metadataFieldName="publication"
+            metadataFieldValue={metadata}
+            metadataBlockDisplayFormatInfo={displayFormat}
+          />
+        )
+      })
+      Object.entries(relationTypes).forEach(([value, labels]) => {
+        cy.contains(`${labels[localeIndex]}: Publication ${value}`).should('exist')
+      })
+      cy.then(() => {
+        expect(metadata.map((field) => field.publicationRelationType)).to.deep.equal(
+          Object.keys(relationTypes)
+        )
+      })
+    })
+  })
+
+  it('preserves unknown relation types and unrelated values', () => {
+    cy.wrap(i18next.changeLanguage('es')).then(() => {
+      cy.customMount(
+        <DatasetMetadataFieldValueFormatted
+          metadataFieldName="publication"
+          metadataFieldValue={[
+            {
+              publicationRelationType: 'IsDerivedFrom',
+              publicationCitation: 'IsCitedBy'
+            }
+          ]}
+          metadataBlockDisplayFormatInfo={displayFormat}
+        />
+      )
+    })
+    cy.contains('IsDerivedFrom: IsCitedBy').should('exist')
   })
 })
