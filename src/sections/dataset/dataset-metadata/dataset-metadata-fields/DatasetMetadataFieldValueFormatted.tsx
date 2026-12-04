@@ -1,8 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import TurndownService from 'turndown'
 import {
   METADATA_FIELD_DISPLAY_FORMAT_NAME_PLACEHOLDER,
   METADATA_FIELD_DISPLAY_FORMAT_PLACEHOLDER,
-  MetadataBlockInfoDisplayFormat
+  MetadataBlockInfoDisplayFormat,
+  PUBLICATION_RELATION_TYPE_FIELD_NAME,
+  PUBLICATION_RELATION_TYPE_VALUES
 } from '../../../../metadata-block-info/domain/models/MetadataBlockInfo'
 import { MarkdownComponent } from '../../markdown/MarkdownComponent'
 import {
@@ -28,8 +31,27 @@ export function DatasetMetadataFieldValueFormatted({
   metadataFieldValue,
   metadataBlockDisplayFormatInfo
 }: DatasetMetadataFieldValueFormattedProps) {
+  const { t } = useTranslation('shared')
+  const displayValue = isArrayOfObjects(metadataFieldValue)
+    ? metadataFieldValue.map((subField) =>
+        Object.fromEntries(
+          Object.entries(subField).map(([name, option]) => [
+            name,
+            name === PUBLICATION_RELATION_TYPE_FIELD_NAME &&
+            typeof option === 'string' &&
+            PUBLICATION_RELATION_TYPE_VALUES.some((value) => value === option)
+              ? t(`publicationRelationTypes.${option}`)
+              : option
+          ])
+        )
+      )
+    : metadataFieldName === PUBLICATION_RELATION_TYPE_FIELD_NAME &&
+      typeof metadataFieldValue === 'string' &&
+      PUBLICATION_RELATION_TYPE_VALUES.some((value) => value === metadataFieldValue)
+    ? t(`publicationRelationTypes.${metadataFieldValue}`)
+    : metadataFieldValue
   const valueFormatted = metadataFieldValueToDisplayFormat(
-    metadataFieldValue,
+    displayValue,
     metadataBlockDisplayFormatInfo,
     metadataFieldName
   )
