@@ -20,17 +20,22 @@ import { TemplateRepository } from '@/templates/domain/repositories/TemplateRepo
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { DatasetType } from '@/dataset/domain/models/DatasetType'
 import { DatasetTypeSelect } from './dataset-type-select/DatasetTypeSelect'
+import { useCollectionInputLevels } from './useCollectionInputLevels'
+import { type CreateDatasetLayoutOptions } from '../shared/form/DatasetMetadataForm/MetadataForm/RequiredFieldsFirstLayout/layoutOptions'
 
 interface CreateDatasetProps {
   templateRepository: TemplateRepository
   metadataBlockInfoRepository: MetadataBlockInfoRepository
   collectionId: string
+  /** Which of the layouts under discussion in #1168 to show; the default is the proposed one */
+  layoutOptions?: CreateDatasetLayoutOptions
 }
 
 export function CreateDataset({
   templateRepository,
   metadataBlockInfoRepository,
-  collectionId
+  collectionId,
+  layoutOptions
 }: CreateDatasetProps) {
   const { collectionRepository } = useCollectionRepositories()
   const { t } = useTranslation('createDataset')
@@ -43,6 +48,10 @@ export function CreateDataset({
     collectionRepository,
     collectionId
   )
+
+  // The fields the collection (or the ancestor it inherits them from) requires, so the form can ask for them
+  const { inputLevels: collectionInputLevels, isLoading: isLoadingCollectionInputLevels } =
+    useCollectionInputLevels({ collectionRepository, collection })
 
   const datasetTypes = useMemo(
     () => collection?.allowedDatasetTypes ?? [],
@@ -77,7 +86,10 @@ export function CreateDataset({
   }
 
   const isLoadingData =
-    isLoadingCollectionUserPermissions || isLoadingCollection || isLoadingDatasetTemplates
+    isLoadingCollectionUserPermissions ||
+    isLoadingCollection ||
+    isLoadingCollectionInputLevels ||
+    isLoadingDatasetTemplates
 
   useEffect(() => {
     setIsLoading(isLoadingData)
@@ -182,6 +194,8 @@ export function CreateDataset({
           metadataBlockInfoRepository={metadataBlockInfoRepository}
           datasetTemplate={selectedTemplate ?? undefined}
           datasetTypeName={selectedType ? selectedType.name : undefined}
+          collectionInputLevels={collectionInputLevels}
+          layoutOptions={layoutOptions}
           key={formKey}
         />
       </section>

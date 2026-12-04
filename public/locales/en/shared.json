@@ -101,7 +101,107 @@
       "submitting": "Form Submitting",
       "submissionSuccess": "Form submission successful"
     },
-    "saveDataset": "Save Dataset"
+    "saveDataset": "Save Dataset",
+    "requiredFieldsFirst": {
+      "stillNeeded": {
+        "title": "Still needed",
+        "summary_one": "{{count}} required field is empty",
+        "summary_other": "{{count}} required fields are empty",
+        "allFilled": "All required fields are filled"
+      },
+      "completed": {
+        "title": "Completed",
+        "summary": "Required fields already filled in, from your account or a template",
+        "fromAccount": "From your account:",
+        "orcid": "ORCID iD {{orcid}}",
+        "ror": "ROR ID {{ror}}"
+      },
+      "optional": {
+        "title": "Optional fields",
+        "summary_one": "{{count}} field",
+        "summary_other": "{{count}} fields",
+        "more": "and {{count}} more"
+      },
+      "counter": {
+        "stillEmpty_one": "{{count}} required field still empty",
+        "stillEmpty_other": "{{count}} required fields still empty",
+        "goToNext": "Go to the next one",
+        "allFilled": "All required fields are filled",
+        "filledOfTotal": "{{filled}} of {{total}} required fields filled",
+        "allFilledOfTotal": "All {{count}} required fields are filled",
+        "progress": "Required fields filled"
+      },
+      "folded": {
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "wording": {
+        "optional": {
+          "requiredTitle": "Required fields",
+          "prefilledTitle": "Prefilled",
+          "prefilledSummary_one": "{{count}} required field filled in from your account or a template",
+          "prefilledSummary_other": "{{count}} required fields filled in from your account or a template",
+          "optionalTitle": "Optional fields",
+          "showFold_one": "Show {{count}} optional field",
+          "showFold_other": "Show {{count}} optional fields",
+          "hideFold": "Hide the optional fields",
+          "namesLabel": "Optional:",
+          "foldedCount_one": "{{count}} optional field",
+          "foldedCount_other": "{{count}} optional fields"
+        },
+        "details": {
+          "requiredTitle": "Required to save",
+          "prefilledTitle": "Filled in from your account",
+          "prefilledSummary_one": "{{count}} field, which you can still change",
+          "prefilledSummary_other": "{{count}} fields, which you can still change",
+          "optionalTitle": "Everything else",
+          "showFold_one": "Add more details ({{count}} field)",
+          "showFold_other": "Add more details ({{count}} fields)",
+          "hideFold": "Fewer details",
+          "namesLabel": "You can also add:",
+          "foldedCount_one": "{{count}} more detail",
+          "foldedCount_other": "{{count}} more details"
+        },
+        "more": {
+          "requiredTitle": "Needed to create the dataset",
+          "prefilledTitle": "Already filled in",
+          "prefilledSummary_one": "{{count}} field, from your account or a template",
+          "prefilledSummary_other": "{{count}} fields, from your account or a template",
+          "optionalTitle": "Details you can add now or later",
+          "showFold_one": "More fields in this block ({{count}})",
+          "showFold_other": "More fields in this block ({{count}})",
+          "hideFold": "Fewer fields",
+          "namesLabel": "More:",
+          "foldedCount_one": "{{count}} more field",
+          "foldedCount_other": "{{count}} more fields"
+        }
+      },
+      "requiredSummary": {
+        "filledOfTotal": "{{filled}} of {{total}} filled",
+        "allFilled": "All filled"
+      },
+      "viewSwitch": {
+        "label": "Form view",
+        "simpleExpanded": {
+          "simple": "Simple",
+          "expanded": "Expanded",
+          "simpleTip": "The required fields, with the optional ones folded away in each block.",
+          "expandedTip": "Every field of every block."
+        },
+        "requiredAll": {
+          "simple": "Required only",
+          "expanded": "All fields",
+          "simpleTip": "Only the required fields; the optional ones are one click away in each block.",
+          "expandedTip": "Every field of every block."
+        },
+        "essentialsEverything": {
+          "simple": "Essentials",
+          "expanded": "Everything",
+          "simpleTip": "What the dataset needs to be created; the rest is folded away in each block.",
+          "expandedTip": "Every field of every block."
+        }
+      }
+    }
   },
   "collectionForm": {
     "fields": {
