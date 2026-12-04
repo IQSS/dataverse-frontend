@@ -16,7 +16,7 @@ describe('formatBytes', () => {
   it('formats bytes below 1KiB as B', () => {
     expect(formatBytes(0)).to.equal('0 B')
     expect(formatBytes(512)).to.equal('512 B')
-    expect(formatBytes(1023)).to.equal('1023 B')
+    expect(formatBytes(1023)).to.equal('1,023 B')
   })
 
   it('matches the files-table FileSize ladder for KB / MB / GB / TB', () => {

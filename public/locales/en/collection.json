@@ -49,6 +49,7 @@
     "helpText": "Share this collection on your favorite social media networks."
   },
   "editedAlert": "You have successfully updated your collection!",
+  "storageDriverUpdateFailed": "The collection was created, but the storage driver could not be updated.",
   "editCollection": {
     "edit": "Edit",
     "generalInfo": "General Information",
@@ -82,5 +83,34 @@
     "save": "Save Linked Collection",
     "success": "<wrapper>{{linkedCollectionName}} has been successfully linked to <a>{{linkingCollectionName}}</a></wrapper>"
   },
-  "unpublished": "Unpublished"
+  "unpublished": "Unpublished",
+  "facets": {
+    "names": {
+      "subject": "Subject",
+      "authorName": "Author Name",
+      "authorAffiliation": "Author Affiliation"
+    },
+    "subjectValues": {
+      "agriculturalSciences": "Agricultural Sciences",
+      "artsAndHumanities": "Arts and Humanities",
+      "astronomyAndAstrophysics": "Astronomy and Astrophysics",
+      "businessAndManagement": "Business and Management",
+      "chemistry": "Chemistry",
+      "computerAndInformationScience": "Computer and Information Science",
+      "earthAndEnvironmentalSciences": "Earth and Environmental Sciences",
+      "engineering": "Engineering",
+      "law": "Law",
+      "mathematicalSciences": "Mathematical Sciences",
+      "medicineHealthAndLifeSciences": "Medicine, Health and Life Sciences",
+      "physics": "Physics",
+      "socialSciences": "Social Sciences",
+      "other": "Other"
+    }
+  },
+  "fileCard": {
+    "variables_one": "{{formattedCount}} variable",
+    "variables_other": "{{formattedCount}} variables",
+    "observations_one": "{{formattedCount}} observation",
+    "observations_other": "{{formattedCount}} observations"
+  }
 }
