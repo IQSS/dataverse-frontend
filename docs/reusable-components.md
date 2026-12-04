@@ -90,7 +90,7 @@ The `generate-reusable-components-war` workflow runs the same build, packages th
 
 ## Authentication
 
-The bundle ships **two contracts**, and the host picks one per mount. Both go through `@iqss/dataverse-client-javascript` — the bundle never builds its own headers.
+The bundle ships **two contracts**, plus an API-key contract on the uploader, and the host picks one per mount. All go through `@iqss/dataverse-client-javascript` — the bundle never builds its own headers.
 
 ### Bearer token (works in any host page)
 
@@ -121,9 +121,23 @@ window.dvUploaderConfig = {
 
 If both `bearerToken` and `getBearerToken` are set, the function wins.
 
+### API key (uploader only)
+
+For hosts that only have the user's Dataverse API token, such as the page set in `:WebloaderUrl`, which Dataverse opens with `?key=<apiToken>`. The SDK sends it as `X-Dataverse-Key` on every API request. Bearer fields take precedence when both are set.
+
+```ts
+window.dvUploaderConfig = {
+  siteUrl: 'https://your-dataverse.edu',
+  datasetPid: 'doi:10.5072/FK2/XXXXX',
+  apiKey: new URLSearchParams(window.location.search).get('key') ?? undefined
+}
+```
+
+The tree view does not take `apiKey`: its downloads follow redirects to storage, and browsers forward custom headers such as `X-Dataverse-Key` across cross-origin redirects.
+
 ### Session cookie (same-origin JSF shortcut)
 
-Omit `bearerToken` _and_ `getBearerToken`, and the bundle falls back to sending the browser's JSESSIONID via `withCredentials: true`. This is the zero-config path for JSF pages on the same origin: the user is already logged into JSF, the cookie already exists, the SDK just attaches it. Picks up CSRF hardening automatically (`GET /api/users/:csrf-token` on bootstrap, `X-Dataverse-CSRF-Token` on every write).
+Omit `bearerToken`, `getBearerToken` _and_ `apiKey`, and the bundle falls back to sending the browser's JSESSIONID via `withCredentials: true`. This is the zero-config path for JSF pages on the same origin: the user is already logged into JSF, the cookie already exists, the SDK just attaches it. Picks up CSRF hardening automatically (`GET /api/users/:csrf-token` on bootstrap, `X-Dataverse-CSRF-Token` on every write).
 
 Prerequisites on the Dataverse instance when you use this path:
 
@@ -143,6 +157,7 @@ Cookies don't travel cross-origin, so this path only works when the bundle is lo
 | Third-party HTML page, partner integration       | Bearer (your contract with the partner says how the token is issued) |
 | Cross-origin embed (different host than the API) | Bearer (cookies don't cross origins)                                 |
 | Standalone demo / local testing                  | Bearer (pass `?bearerToken=…` in the URL)                            |
+| Uploader page launched via `:WebloaderUrl`       | API key (map the `key` URL parameter to `apiKey`)                    |
 
 The wiring in each component's `index.tsx` is one helper call:
 
@@ -155,7 +170,7 @@ configureSdkAuth(config.siteUrl, {
 })
 ```
 
-`configureSdkAuth` picks BEARER_TOKEN if either field is set, SESSION_COOKIE otherwise. New components inherit the contract by using the same helper — don't reimplement.
+`configureSdkAuth` picks BEARER_TOKEN if either bearer field is set, else API_KEY if `apiKey` is set (the uploader also passes `apiKey: config.apiKey`), else SESSION_COOKIE. New components inherit the contract by using the same helper — don't reimplement.
 
 ## CSS isolation
 

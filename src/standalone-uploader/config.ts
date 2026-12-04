@@ -3,6 +3,7 @@ export interface DvUploaderConfig {
   datasetPid: string
   bearerToken?: string
   getBearerToken?: () => string | null | undefined
+  apiKey?: string
   locale?: string
   localesPath?: string
   rootElementId?: string

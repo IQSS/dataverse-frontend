@@ -28,7 +28,9 @@
       Authentication:
         * Pass `bearerToken` (or `getBearerToken`) and the bundle uses
           `Authorization: Bearer <token>` on every request.
-        * Omit both and the bundle falls back to the browser's
+        * Otherwise pass `apiKey` and the bundle sends it as
+          `X-Dataverse-Key` on every request.
+        * Omit all three and the bundle falls back to the browser's
           JSESSIONID session cookie. That works for same-origin JSF
           embeddings; `DATAVERSE_FEATURE_API_SESSION_AUTH` must be on.
     -->
@@ -40,11 +42,13 @@
       // which is the case we want a default for.
       const params = new URLSearchParams(window.location.search)
       const bearerToken = params.get('bearerToken') ?? undefined
+      const apiKey = params.get('apiKey') ?? undefined
       window.dvUploaderConfig = {
         siteUrl: params.get('siteUrl') ?? 'http://localhost:8000',
         datasetPid: params.get('datasetPid') ?? '',
         locale: params.get('locale') ?? 'en',
-        ...(bearerToken !== undefined && { bearerToken })
+        ...(bearerToken !== undefined && { bearerToken }),
+        ...(apiKey !== undefined && { apiKey })
       }
     </script>
     <script type="module" src="reusable-components/dv-uploader.js"></script>

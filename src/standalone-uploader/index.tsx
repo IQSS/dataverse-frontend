@@ -122,7 +122,8 @@ async function init(opts: { fromObserver?: boolean } = {}) {
 
   configureSdkAuth(config.siteUrl, {
     bearerToken: config.bearerToken,
-    getBearerToken: config.getBearerToken
+    getBearerToken: config.getBearerToken,
+    apiKey: config.apiKey
   })
 
   const localesPath =

@@ -8,6 +8,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Standalone uploader: optional `apiKey` config, sent as `X-Dataverse-Key`, for hosts that only have the user's API token (e.g. the `:WebloaderUrl` page, which Dataverse opens with `?key=`). Bearer fields still take precedence; session cookie remains the fallback.
+
 ### Changed
 
 ### Fixed
