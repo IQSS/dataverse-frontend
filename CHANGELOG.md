@@ -23,6 +23,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 ### Fixed
 
 - Dataset Versions: the "View Differences" modal now shows file tags and categories for added, removed, replaced, and changed files.
+- Wait for the completed multi-file ZIP response before refreshing download counts in the E2E test.
 - Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)
 - Display localized, human-readable publication relation labels in metadata editing and dataset metadata while preserving stored values. (#1041)
 - Format dates, file sizes, and counts using the active interface locale, preserving regional formatting such as es-MX even when translations fall back to es; normalize configured language-code casing for initialization and switching; use consistent 1024-based file-size units in search, detail, and download views; translate known file labels and search facets while preserving custom metadata and raw filter values. (#1063)
