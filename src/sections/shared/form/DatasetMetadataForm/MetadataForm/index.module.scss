@@ -11,5 +11,28 @@
 
 .bottom-buttons-container {
   display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
   justify-content: flex-end;
+}
+
+.bottom-buttons-container-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  background-color: var(--dv-bs-body-bg, #fff);
+  border-top: 1px solid var(--dv-bs-border-color, #dee2e6);
+}
+
+.bottom-buttons {
+  display: flex;
+  align-items: center;
+}
+
+.layout-toggle {
+  display: flex;
+  gap: 0.25rem;
 }
