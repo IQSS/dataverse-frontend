@@ -14,6 +14,7 @@ import { useGetFixityAlgorithm } from '@/sections/shared/file-uploader/useGetFix
 import { mountInShadowRoot, unmountQuietly } from '../standalone-shared/shadow-mount'
 import { configureSdkAuth } from '../standalone-shared/auth'
 
+import '@iqss/dataverse-design-system/bootstrap-global.css'
 import '../../packages/design-system/dist/style.css'
 import 'react-toastify/dist/ReactToastify.css'
 import './standalone.scss'
