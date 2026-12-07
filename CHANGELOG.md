@@ -8,6 +8,18 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Removed
+
+---
+
+## [v0.5.0]
+
+### Added
+
 - Dataset curation status management for the latest draft: users with publish permission can assign or remove configured labels, with a status badge and history showing formatted timestamps and assigner display names. (#1124)
 - Submit for Review: dataset editors without publish permission can submit drafts for review through a confirmation modal displaying the dataset license, with alerts before and after submission. (#1124)
 - Return to Author: curators can return datasets under review to their authors with a required reason. (#1124)
@@ -37,8 +49,6 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 - Display "In Review" status label on dataset page when a draft version is under review. (#1094)
 - Navigate to the currently viewed dataset version after guestbook assignment or removal. (#1099)
 - Handle unauthorized access to dataset draft versions correctly: redirect anonymous users to login with the return URL when draft access is denied, hide dataset content and show a standalone Not Authorized message to logged in users denied draft access, and show version-not-found messages for missing drafts. (#1095)
-
-### Removed
 
 ---
 
