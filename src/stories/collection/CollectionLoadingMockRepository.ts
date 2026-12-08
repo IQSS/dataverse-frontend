@@ -38,7 +38,7 @@ export class CollectionLoadingMockRepository extends CollectionMockRepository {
     return new Promise(() => {})
   }
 
-  edit(_collectionIdOrAlias: string, _updatedCollection: CollectionDTO): Promise<void> {
+  edit(_collectionIdOrAlias: string, _updatedCollection: Partial<CollectionDTO>): Promise<void> {
     return new Promise(() => {})
   }
 

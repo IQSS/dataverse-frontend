@@ -12,6 +12,7 @@ export interface CollectionDTO {
   inputLevels?: CollectionInputLevelDTO[]
   inheritMetadataBlocksFromParent: boolean
   inheritFacetsFromParent: boolean
+  guestbookRoot?: boolean
 }
 
 export interface CollectionInputLevelDTO {

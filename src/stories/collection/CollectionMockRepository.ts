@@ -151,7 +151,7 @@ export class CollectionMockRepository implements CollectionRepository {
     })
   }
 
-  edit(_collectionIdOrAlias: string, _updatedCollection: CollectionDTO): Promise<void> {
+  edit(_collectionIdOrAlias: string, _updatedCollection: Partial<CollectionDTO>): Promise<void> {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve()

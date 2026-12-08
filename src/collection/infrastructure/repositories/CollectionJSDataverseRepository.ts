@@ -131,7 +131,7 @@ export class CollectionJSDataverseRepository implements CollectionRepository {
     return publishCollection.execute(collectionIdOrAlias)
   }
 
-  edit(collectionIdOrAlias: string, updatedCollection: CollectionDTO): Promise<void> {
+  edit(collectionIdOrAlias: string, updatedCollection: Partial<CollectionDTO>): Promise<void> {
     return updateCollection.execute(collectionIdOrAlias, updatedCollection)
   }
 

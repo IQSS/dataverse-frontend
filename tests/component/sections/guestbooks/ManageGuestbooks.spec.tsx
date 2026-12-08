@@ -1,6 +1,10 @@
-import { ReactNode, Suspense } from 'react'
+import { ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
+import { WriteError } from '@iqss/dataverse-client-javascript'
+import { toast } from 'react-toastify'
+import { Collection } from '@/collection/domain/models/Collection'
+import { CollectionDTO } from '@/collection/domain/useCases/DTOs/CollectionDTO'
 import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
 import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
 import { Guestbook } from '@/guestbooks/domain/models/Guestbook'
@@ -16,6 +20,7 @@ import { WithRepositories } from '@tests/component/WithRepositories'
 describe('ManageGuestbooks', () => {
   const collectionRepository = {} as CollectionRepository
   let guestbookRepository: GuestbookRepository
+  let collection: Collection
 
   const guestbook: Guestbook = {
     id: 10,
@@ -117,20 +122,28 @@ describe('ManageGuestbooks', () => {
   ]
 
   beforeEach(() => {
-    collectionRepository.getById = cy.stub().resolves(
-      CollectionMother.create({
+    toast.dismiss()
+    collection = CollectionMother.create({
+      id: '17',
+      name: 'SubCollection',
+      guestbookRoot: false,
+      hierarchy: UpwardHierarchyNodeMother.createSubCollection({
         id: '17',
         name: 'SubCollection',
-        hierarchy: UpwardHierarchyNodeMother.createSubCollection({
-          id: '17',
-          name: 'SubCollection',
-          parent: UpwardHierarchyNodeMother.createCollection({
-            id: 'root',
-            name: 'Root'
-          })
+        parent: UpwardHierarchyNodeMother.createCollection({
+          id: 'root',
+          name: 'Root'
         })
       })
-    )
+    })
+    collectionRepository.getById = cy.stub().callsFake(() => Promise.resolve({ ...collection }))
+    collectionRepository.edit = cy
+      .stub()
+      .as('editCollection')
+      .callsFake((_collectionId: string, updatedCollection: Partial<CollectionDTO>) => {
+        collection = { ...collection, guestbookRoot: updatedCollection.guestbookRoot }
+        return Promise.resolve()
+      })
 
     guestbookRepository = {
       createGuestbook: cy.stub(),
@@ -163,6 +176,10 @@ describe('ManageGuestbooks', () => {
       cy.stub(win.URL, 'createObjectURL').returns('blob:guestbook-download')
       cy.stub(win.URL, 'revokeObjectURL')
     })
+  })
+
+  afterEach(() => {
+    toast.dismiss()
   })
 
   const mountComponent = (collectionId = '17') =>
@@ -381,49 +398,261 @@ describe('ManageGuestbooks', () => {
     ).should('have.been.calledWith', '17', false, false)
   })
 
-  it('fetches and filters inherited guestbooks when include guestbooks from parent is toggled', () => {
+  it('reads inherited guestbooks from the saved setting and persists only the inverse checkbox value across remounts', () => {
     mountComponent()
 
-    cy.findByLabelText('Include Guestbooks from Root').click()
-    cy.wrap(
-      guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
-    ).should('have.been.calledWith', '17', true, false)
-    cy.findByText('Alpha Root Guestbook').should('not.exist')
-    cy.findByText('Downloadable Guestbook').should('exist')
-    cy.findByText('Beta Local Guestbook').should('exist')
+    cy.findByLabelText('Include Guestbooks from Root').should('be.checked')
+    cy.findByText('Alpha Root Guestbook').should('exist')
+    cy.get('@editCollection').should('not.have.been.called')
 
     cy.findByLabelText('Include Guestbooks from Root').click()
-    cy.wrap(
-      guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
-    ).should('have.been.calledWith', '17', true, true)
+
+    cy.get('@editCollection').should('have.been.calledOnceWithExactly', '17', {
+      guestbookRoot: true
+    })
+    cy.findByLabelText('Include Guestbooks from Root').should('not.be.checked').and('be.enabled')
+    cy.findByText('Guestbook inheritance updated.').should('be.visible')
+    cy.findByText('Stats Missing Guestbook').should('exist')
+    getRenderedGuestbookNames().should('deep.equal', [
+      'Downloadable Guestbook',
+      'zeta local guestbook',
+      'Beta Local Guestbook',
+      'Stats Missing Guestbook'
+    ])
+
+    mountComponent()
+
+    cy.findByLabelText('Include Guestbooks from Root').should('not.be.checked')
+    cy.findByText('Alpha Root Guestbook').should('not.exist')
+    cy.findByText('Stats Missing Guestbook').should('exist')
+    cy.get('@editCollection').should('have.been.calledOnce')
+
+    cy.findByLabelText('Include Guestbooks from Root').click()
+
+    cy.get('@editCollection').should('have.been.calledTwice')
+    cy.get('@editCollection')
+      .its('secondCall.args')
+      .should('deep.equal', ['17', { guestbookRoot: false }])
+    cy.findByLabelText('Include Guestbooks from Root').should('be.checked').and('be.enabled')
     cy.findByText('Alpha Root Guestbook').should('exist')
+    getRenderedGuestbookNames().should('deep.equal', [
+      'Downloadable Guestbook',
+      'Alpha Root Guestbook',
+      'zeta local guestbook',
+      'Beta Local Guestbook'
+    ])
   })
 
-  it('passes includeInherited from the include guestbooks from parent checkbox state', () => {
-    const getGuestbooksByCollectionIdStub =
-      guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
+  it('starts unchecked with only local guestbooks when the backend stops inheritance', () => {
+    collection.guestbookRoot = true
 
     mountComponent()
 
-    cy.findByLabelText('Include Guestbooks from Root').should('be.checked')
-    cy.wrap(getGuestbooksByCollectionIdStub).should('have.been.calledWith', '17', true, true)
-    cy.wrap(getGuestbooksByCollectionIdStub).should('have.been.calledWith', '17', false, false)
-
-    cy.then(() => {
-      getGuestbooksByCollectionIdStub.resetHistory()
-    })
-
-    cy.findByLabelText('Include Guestbooks from Root').click()
     cy.findByLabelText('Include Guestbooks from Root').should('not.be.checked')
-    cy.wrap(getGuestbooksByCollectionIdStub).should('have.been.calledOnceWith', '17', true, false)
+    cy.findByText('Stats Missing Guestbook').should('exist')
+    getRenderedGuestbookNames().should('deep.equal', [
+      'Downloadable Guestbook',
+      'zeta local guestbook',
+      'Beta Local Guestbook',
+      'Stats Missing Guestbook'
+    ])
+    cy.findByText('Alpha Root Guestbook').should('not.exist')
+    cy.get('@editCollection').should('not.have.been.called')
+  })
 
-    cy.then(() => {
-      getGuestbooksByCollectionIdStub.resetHistory()
+  it('disables further changes and keeps the confirmed checkbox and list until the save succeeds', () => {
+    const { promise: pendingSave, resolve: resolveSave } = Promise.withResolvers<void>()
+    ;(collectionRepository.edit as Cypress.Agent<sinon.SinonStub>).returns(pendingSave)
+
+    mountComponent()
+
+    cy.findByLabelText('Include Guestbooks from Root').should('be.checked').click()
+    cy.findByLabelText('Include Guestbooks from Root')
+      .should('be.disabled')
+      .and('be.checked')
+      .then(($checkbox) => {
+        $checkbox[0].click()
+      })
+    cy.findByText('Alpha Root Guestbook').should('exist')
+    cy.findByText('Stats Missing Guestbook').should('not.exist')
+    cy.findByText('Guestbook inheritance updated.').should('not.exist')
+    cy.get('@editCollection').should('have.been.calledOnceWithExactly', '17', {
+      guestbookRoot: true
     })
 
-    cy.findByLabelText('Include Guestbooks from Root').click()
-    cy.findByLabelText('Include Guestbooks from Root').should('be.checked')
-    cy.wrap(getGuestbooksByCollectionIdStub).should('have.been.calledOnceWith', '17', true, true)
+    cy.then(() => {
+      resolveSave()
+    })
+
+    cy.findByLabelText('Include Guestbooks from Root').should('be.enabled').and('not.be.checked')
+    cy.findByText('Stats Missing Guestbook').should('exist')
+    cy.findByText('Alpha Root Guestbook').should('not.exist')
+    cy.findByText('Guestbook inheritance updated.').should('be.visible')
+    cy.get('@editCollection').should('have.been.calledOnce')
+  })
+
+  const failedInheritanceSaves = [
+    {
+      description: 'keeps inheritance enabled when saving its exclusion fails',
+      guestbookRoot: false,
+      checked: true,
+      attemptedGuestbookRoot: true,
+      error: new Error('update failed'),
+      guestbookNames: [
+        'Downloadable Guestbook',
+        'Alpha Root Guestbook',
+        'zeta local guestbook',
+        'Beta Local Guestbook'
+      ]
+    },
+    {
+      description: 'keeps inheritance disabled when enabling it is rejected for lack of permission',
+      guestbookRoot: true,
+      checked: false,
+      attemptedGuestbookRoot: false,
+      error: new WriteError('[403] Not authorized to modify this Dataverse'),
+      guestbookNames: [
+        'Downloadable Guestbook',
+        'zeta local guestbook',
+        'Beta Local Guestbook',
+        'Stats Missing Guestbook'
+      ]
+    }
+  ]
+
+  failedInheritanceSaves.forEach(
+    ({ description, guestbookRoot, checked, attemptedGuestbookRoot, error, guestbookNames }) => {
+      it(description, () => {
+        collection.guestbookRoot = guestbookRoot
+        ;(collectionRepository.edit as Cypress.Agent<sinon.SinonStub>).rejects(error)
+
+        mountComponent()
+
+        cy.findByLabelText('Include Guestbooks from Root')
+          .should('have.prop', 'checked', checked)
+          .click()
+
+        cy.findByRole('alert')
+          .should('be.visible')
+          .and(
+            'contain.text',
+            'Failed to update guestbook inheritance. Your previous setting has been kept.'
+          )
+        cy.findByLabelText('Include Guestbooks from Root')
+          .should('have.prop', 'checked', checked)
+          .and('be.enabled')
+        getRenderedGuestbookNames().should('deep.equal', guestbookNames)
+        cy.findByText('Guestbook inheritance updated.').should('not.exist')
+        cy.get('@editCollection').should('have.been.calledOnceWithExactly', '17', {
+          guestbookRoot: attemptedGuestbookRoot
+        })
+      })
+    }
+  )
+
+  it('explains that inheritance cannot be saved when the backend does not expose the setting', () => {
+    collection.guestbookRoot = undefined
+
+    mountComponent()
+
+    cy.findByRole('alert')
+      .should('be.visible')
+      .and(
+        'contain.text',
+        'This Dataverse installation does not expose the guestbook inheritance setting.'
+      )
+    cy.findByLabelText('Include Guestbooks from Root')
+      .should('be.disabled')
+      .then(($checkbox) => {
+        $checkbox[0].click()
+      })
+    cy.findByText('Downloadable Guestbook').should('exist')
+    cy.get('@editCollection').should('not.have.been.called')
+    cy.findByText('Guestbook inheritance updated.').should('not.exist')
+  })
+  ;['succeeds', 'fails'].forEach((outcome) => {
+    it(`ignores the old collection save when it ${outcome} after switching collections`, () => {
+      const {
+        promise: pendingSave,
+        resolve: resolveSave,
+        reject: rejectSave
+      } = Promise.withResolvers<void>()
+      ;(collectionRepository.edit as Cypress.Agent<sinon.SinonStub>).returns(pendingSave)
+      const otherCollection = CollectionMother.create({
+        id: '18',
+        name: 'OtherCollection',
+        guestbookRoot: false,
+        hierarchy: UpwardHierarchyNodeMother.createSubCollection({
+          id: '18',
+          name: 'OtherCollection',
+          parent: UpwardHierarchyNodeMother.createCollection({
+            id: 'root',
+            name: 'Root'
+          })
+        })
+      })
+      collectionRepository.getById = cy
+        .stub()
+        .callsFake((collectionId: string) =>
+          Promise.resolve(collectionId === '18' ? otherCollection : { ...collection })
+        )
+      ;(
+        guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
+      ).callsFake((collectionId: string, _includeStats = false, includeInherited = false) => {
+        if (collectionId === '18') {
+          return Promise.resolve([
+            { ...guestbook, id: 20, name: 'Other Collection Guestbook', dataverseId: 18 }
+          ])
+        }
+        return Promise.resolve(includeInherited ? defaultGuestbooks : currentCollectionGuestbooks)
+      })
+      const CollectionSwitcher = () => {
+        const [collectionId, setCollectionId] = useState('17')
+
+        return (
+          <>
+            <button onClick={() => setCollectionId('18')}>Switch collection</button>
+            <Guestbooks collectionRepository={collectionRepository} collectionId={collectionId} />
+          </>
+        )
+      }
+
+      cy.customMount(
+        <WithRepositories guestbookRepository={guestbookRepository}>
+          <Suspense fallback="loading">
+            <TranslationPreloader>
+              <CollectionSwitcher />
+            </TranslationPreloader>
+          </Suspense>
+        </WithRepositories>
+      )
+
+      cy.findByLabelText('Include Guestbooks from Root').should('be.checked').click()
+      cy.findByLabelText('Include Guestbooks from Root').should('be.disabled')
+      cy.findByRole('button', { name: 'Switch collection' }).click()
+      cy.findByRole('heading', { name: 'OtherCollection' }).should('be.visible')
+      cy.findByLabelText('Include Guestbooks from Root').should('be.checked').and('be.enabled')
+      cy.findByText('Other Collection Guestbook').should('exist')
+
+      cy.then(() => {
+        if (outcome === 'succeeds') {
+          resolveSave()
+        } else {
+          rejectSave(new Error('old collection update failed'))
+        }
+        return pendingSave.catch(() => undefined)
+      })
+
+      cy.findByLabelText('Include Guestbooks from Root').should('be.checked').and('be.enabled')
+      getRenderedGuestbookNames().should('deep.equal', ['Other Collection Guestbook'])
+      cy.findByText('Guestbook inheritance updated.').should('not.exist')
+      cy.findByText(
+        'Failed to update guestbook inheritance. Your previous setting has been kept.'
+      ).should('not.exist')
+      cy.get('@editCollection').should('have.been.calledOnceWithExactly', '17', {
+        guestbookRoot: true
+      })
+    })
   })
 
   it('hides the include guestbooks checkbox at the root collection', () => {
@@ -586,6 +815,7 @@ describe('ManageGuestbooks', () => {
       CollectionMother.create({
         id: 'subcollection',
         name: 'SubCollection',
+        guestbookRoot: false,
         hierarchy: UpwardHierarchyNodeMother.createSubCollection({
           id: 'subcollection',
           name: 'SubCollection',

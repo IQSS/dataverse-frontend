@@ -5,6 +5,8 @@ import { EditGuestbook } from '@/sections/edit-dataset-terms/edit-guestbook/Edit
 import { DatasetProvider } from '@/sections/dataset/DatasetProvider'
 import { DatasetContext } from '@/sections/dataset/DatasetContext'
 import { DatasetRepository } from '@/dataset/domain/repositories/DatasetRepository'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
 import {
   DatasetMother,
   DatasetVersionMother
@@ -20,6 +22,7 @@ const LocationDisplay = () => {
 }
 
 const datasetRepository: DatasetRepository = {} as DatasetRepository
+const collectionRepository: CollectionRepository = {} as CollectionRepository
 let guestbookRepository: GuestbookRepository
 
 const mockGuestbooks: Guestbook[] = [
@@ -76,7 +79,9 @@ describe('EditGuestbook', () => {
     datasetRepository.getByPrivateUrlToken = cy.stub().resolves(dataset)
 
     return (
-      <WithRepositories guestbookRepository={guestbookRepository}>
+      <WithRepositories
+        guestbookRepository={guestbookRepository}
+        collectionRepository={collectionRepository}>
         <DatasetProvider
           searchParams={{ persistentId: 'some-persistent-id', version: 'some-version' }}
           repository={datasetRepository}>
@@ -87,7 +92,9 @@ describe('EditGuestbook', () => {
   }
 
   const withDatasetContext = (component: ReactNode, dataset: Dataset | undefined) => (
-    <WithRepositories guestbookRepository={guestbookRepository}>
+    <WithRepositories
+      guestbookRepository={guestbookRepository}
+      collectionRepository={collectionRepository}>
       <DatasetContext.Provider
         value={{
           dataset,
@@ -100,6 +107,9 @@ describe('EditGuestbook', () => {
   )
 
   beforeEach(() => {
+    collectionRepository.getById = cy
+      .stub()
+      .resolves(CollectionMother.create({ guestbookRoot: false }))
     guestbookRepository = {
       createGuestbook: cy.stub(),
       editGuestbook: cy.stub(),
@@ -127,8 +137,40 @@ describe('EditGuestbook', () => {
     cy.findByRole('button', { name: 'Clear Selection' }).should('be.enabled')
     cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
   })
+  ;[false, true, undefined].forEach((guestbookRoot) => {
+    it(`offers inherited guestbooks according to the saved collection setting (${String(
+      guestbookRoot
+    )})`, () => {
+      collectionRepository.getById = cy
+        .stub()
+        .resolves(CollectionMother.create({ id: '17', guestbookRoot }))
+      ;(
+        guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
+      ).callsFake((_collectionId, _includeStats, includeInherited) =>
+        Promise.resolve(includeInherited ? mockGuestbooks : [mockGuestbooks[0]])
+      )
+      const dataset = DatasetMother.create({
+        guestbookId: mockGuestbooks[0].id,
+        hierarchy: UpwardHierarchyNodeMother.createDataset({
+          parent: UpwardHierarchyNodeMother.createSubCollection({
+            id: '17',
+            name: 'SubCollection',
+            parent: UpwardHierarchyNodeMother.createCollection({ id: 'root', name: 'Root' })
+          })
+        })
+      })
 
-  it('includes inherited guestbooks when the dataset is in a subcollection', () => {
+      cy.customMount(withProviders(<EditGuestbook />, dataset))
+
+      cy.findByLabelText('Data Request Guestbook').should('be.visible')
+      cy.findByLabelText('Secondary Guestbook').should(
+        guestbookRoot === true ? 'not.exist' : 'be.visible'
+      )
+    })
+  })
+
+  it('does not offer or save guestbooks when the collection inheritance setting cannot be loaded', () => {
+    collectionRepository.getById = cy.stub().rejects(new Error('collection read failed'))
     const dataset = DatasetMother.create({
       guestbookId: mockGuestbooks[0].id,
       hierarchy: UpwardHierarchyNodeMother.createDataset({
@@ -140,13 +182,15 @@ describe('EditGuestbook', () => {
       })
     })
 
-    cy.customMount(
-      withProviders(<EditGuestbook guestbookRepository={guestbookRepository} />, dataset)
-    )
+    cy.customMount(withProviders(<EditGuestbook />, dataset))
 
-    cy.wrap(
-      guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
-    ).should('have.been.calledWith', '17', false, true)
+    cy.findByRole('alert')
+      .should('be.visible')
+      .and('contain.text', 'Something went wrong getting guestbooks by collection id.')
+    cy.findByLabelText('Data Request Guestbook').should('not.exist')
+    cy.findByLabelText('Secondary Guestbook').should('not.exist')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+    cy.wrap(guestbookRepository.getGuestbooksByCollectionId).should('not.have.been.called')
   })
 
   it('enables Save Changes when selecting a different guestbook', () => {
