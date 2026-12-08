@@ -191,6 +191,33 @@ Note that both Storybook instances are also published to Chromatic as part of th
 
 ### Running the Project Locally
 
+You have the choice of two backend environments.
+
+#### dataverse repo (backend repo)
+
+Follow the [quickstart](https://guides.dataverse.org/en/latest/developers/dev-environment.html#quickstart) for the main, backend [dataverse](https://github.com/IQSS/dataverse) repo to run all the services the app depends on.
+
+Then start the app like this:
+
+```bash
+# root project directory
+npm start -- --host
+```
+
+We use `--host` to listen on all interfaces to work with the backend services.
+
+You can then try logging in:
+
+- url: http://localhost:8000/modern
+- username: dataverseAdmin
+- password: admin1
+
+Note that because the app only works with S3 and because the default file store for the backend services is the file system, you much change the file storage to S3 for a collection or dataset to upload files.
+
+The "dataverse repo" option is especially good if you want to work on code in both repos at once.
+
+#### dataverse-frontend repo (this repo)
+
 A containerized environment, oriented to local development, is available to be run from the repository.
 
 This environment contains a dockerized instance of the Dataverse backend with its dependent services (database,
@@ -1133,6 +1160,38 @@ application running on Payara, which can potentially be a Dataverse backend. Thi
 path included will redirect to the frontend application.
 
 </details>
+
+#### Configuring a deployed war
+
+The war ships with a `config.js` holding development defaults (a `localhost` backend and a test Keycloak realm). The SPA
+reads this file in the browser on every page load, so it can be edited after deployment without rebuilding.
+
+Payara expands the war on deployment. For an application deployed with `--name dataverse-frontend`, the file is at:
+
+```
+<payara-home>/glassfish/domains/domain1/applications/dataverse-frontend/config.js
+```
+
+Edit it to match your installation:
+
+- `backendUrl`: leave it empty (`''`) or remove it when the frontend runs in the same Payara as Dataverse; the SPA then
+  uses the origin it is served from. Set it only when the backend is on a different host.
+- `oidc.clientId`: a **public** client with PKCE enabled in your OIDC provider. The backend's
+  `dataverse.auth.oidc.client-id` is usually a confidential client and cannot be reused here.
+- `oidc.authorizationEndpoint`, `oidc.tokenEndpoint`, `oidc.logoutEndpoint`: listed in your provider's
+  `<issuer>/.well-known/openid-configuration`. For Keycloak, they are
+  `<keycloak-url>/realms/<realm>/protocol/openid-connect/{auth,token,logout}`.
+- `oidc.localStorageKeyPrefix`, `branding`, `homepage`, `footer`, `languages`, `bannerMessage`: adjust as needed.
+
+In the OIDC client, allow redirects back to the frontend base path, for example
+`https://dataverse.example.edu/modern/*`.
+
+The change takes effect on the next page load; no restart is needed. Browsers may cache `config.js`, so use a hard
+refresh to verify.
+
+> [!WARNING]
+> Redeploying or upgrading the war replaces `config.js` with the packaged defaults. Keep a copy of your edited file
+> outside the Payara directory and copy it back after each deployment.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 <br>

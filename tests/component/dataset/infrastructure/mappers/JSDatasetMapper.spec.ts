@@ -1,3 +1,4 @@
+import { AlertMessageKey } from '@/alert/domain/models/Alert'
 import chai from 'chai'
 import chaiAsPromised from 'chai-as-promised'
 import { JSDatasetMapper } from '../../../../../src/dataset/infrastructure/mappers/JSDatasetMapper'
@@ -11,7 +12,11 @@ import {
   CitationMetadataBlock,
   DatasetMetadataBlock
 } from '@iqss/dataverse-client-javascript/dist/datasets/domain/models/Dataset'
-import { DatasetLockReason, TermsOfAccess } from '../../../../../src/dataset/domain/models/Dataset'
+import {
+  DatasetLabelValue,
+  DatasetLockReason,
+  TermsOfAccess
+} from '../../../../../src/dataset/domain/models/Dataset'
 import {
   FileDownloadMode,
   FileDownloadSize,
@@ -213,11 +218,12 @@ const expectedDataset = {
     title: "Darwin's Finches",
     labels: [
       { semanticMeaning: 'dataset', value: 'Draft' },
-      { semanticMeaning: 'warning', value: 'Unpublished' }
+      { semanticMeaning: 'warning', value: 'Unpublished' },
+      { semanticMeaning: 'success', value: 'In Review' }
     ],
     publishingStatus: 'draft',
     isLatest: true,
-    isInReview: false,
+    isInReview: true,
     latestVersionPublishingStatus: 'draft',
     number: {
       minorNumber: 0,
@@ -234,7 +240,10 @@ const expectedDataset = {
   requestedVersion: undefined,
   publicationDate: undefined,
   guestbookId: 1001,
-  alerts: [{ variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined }],
+  alerts: [
+    { variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined },
+    { variant: 'warning', messageKey: 'submittedForReview', dynamicFields: undefined }
+  ],
   summaryFields: [
     {
       name: 'citation',
@@ -324,10 +333,13 @@ const expectedDatasetWithPublicationDate = {
   version: {
     id: 101,
     title: "Darwin's Finches",
-    labels: [{ semanticMeaning: 'dataset', value: 'Draft' }],
+    labels: [
+      { semanticMeaning: 'dataset', value: 'Draft' },
+      { semanticMeaning: 'success', value: 'In Review' }
+    ],
     publishingStatus: 'draft',
     isLatest: true,
-    isInReview: false,
+    isInReview: true,
     termsOfAccess: termsOfAccess,
     deaccessionNote: undefined,
     latestVersionPublishingStatus: 'draft',
@@ -344,7 +356,10 @@ const expectedDatasetWithPublicationDate = {
   requestedVersion: undefined,
   publicationDate: undefined,
   guestbookId: 1001,
-  alerts: [{ variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined }],
+  alerts: [
+    { variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined },
+    { variant: 'warning', messageKey: 'submittedForReview', dynamicFields: undefined }
+  ],
   summaryFields: [
     {
       name: 'citation',
@@ -435,10 +450,13 @@ const expectedDatasetWithNextVersionNumbers = {
   version: {
     id: 101,
     title: "Darwin's Finches",
-    labels: [{ semanticMeaning: 'dataset', value: 'Draft' }],
+    labels: [
+      { semanticMeaning: 'dataset', value: 'Draft' },
+      { semanticMeaning: 'success', value: 'In Review' }
+    ],
     publishingStatus: 'draft',
     isLatest: true,
-    isInReview: false,
+    isInReview: true,
     latestVersionPublishingStatus: 'draft',
     number: {
       minorNumber: 0,
@@ -455,7 +473,10 @@ const expectedDatasetWithNextVersionNumbers = {
   requestedVersion: undefined,
   publicationDate: undefined,
   guestbookId: 1001,
-  alerts: [{ variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined }],
+  alerts: [
+    { variant: 'warning', messageKey: 'draftVersion', dynamicFields: undefined },
+    { variant: 'warning', messageKey: 'submittedForReview', dynamicFields: undefined }
+  ],
   summaryFields: [
     {
       name: 'citation',
@@ -549,11 +570,12 @@ const expectedDatasetAlternateVersion = {
     title: "Darwin's Finches",
     labels: [
       { semanticMeaning: 'dataset', value: 'Draft' },
-      { semanticMeaning: 'warning', value: 'Unpublished' }
+      { semanticMeaning: 'warning', value: 'Unpublished' },
+      { semanticMeaning: 'success', value: 'In Review' }
     ],
     publishingStatus: 'draft',
     isLatest: true,
-    isInReview: false,
+    isInReview: true,
     latestVersionPublishingStatus: 'draft',
     number: {
       minorNumber: 0,
@@ -582,6 +604,11 @@ const expectedDatasetAlternateVersion = {
     {
       variant: 'warning',
       messageKey: 'draftVersion',
+      dynamicFields: undefined
+    },
+    {
+      variant: 'warning',
+      messageKey: 'submittedForReview',
       dynamicFields: undefined
     },
     {
@@ -978,5 +1005,52 @@ describe('JS Dataset Mapper', () => {
     }
     const actual = JSDatasetMapper.toDatasetVersionDiff(jsDatasetVersionDiff)
     expect(expectedDatasetVersionDiff).to.deep.equal(actual)
+  })
+
+  it('does not add a review alert when the draft has no review lock', () => {
+    const mapped = JSDatasetMapper.toDataset(
+      jsDataset,
+      citation,
+      datasetSummaryFields,
+      jsDatasetPermissions,
+      [],
+      jsDatasetFilesTotalOriginalDownloadSize,
+      jsDatasetFilesTotalArchivalDownloadSize
+    )
+
+    expect(mapped.version.isInReview).to.equal(false)
+    expect(mapped.alerts.map(({ messageKey }) => messageKey)).to.deep.equal([
+      AlertMessageKey.DRAFT_VERSION
+    ])
+  })
+
+  it('does not set isInReview to true when the version is released even if dataset has an InReview lock', () => {
+    const jsReleasedDataset = {
+      ...jsDataset,
+      versionInfo: {
+        ...jsDataset.versionInfo,
+        state: DatasetVersionState.RELEASED,
+        majorNumber: 1,
+        minorNumber: 0
+      }
+    }
+
+    const mapped = JSDatasetMapper.toDataset(
+      jsReleasedDataset,
+      citation,
+      datasetSummaryFields,
+      jsDatasetPermissions,
+      jsDatasetLocks,
+      jsDatasetFilesTotalOriginalDownloadSize,
+      jsDatasetFilesTotalArchivalDownloadSize
+    )
+
+    expect(mapped.version.isInReview).to.equal(false)
+    expect(
+      mapped.alerts.some(({ messageKey }) => messageKey === AlertMessageKey.SUBMITTED_FOR_REVIEW)
+    ).to.equal(false)
+    expect(
+      mapped.version.labels.some((label) => label.value === DatasetLabelValue.IN_REVIEW)
+    ).to.equal(false)
   })
 })
