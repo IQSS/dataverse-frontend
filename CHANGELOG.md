@@ -23,7 +23,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 - Dataset curation status management for the latest draft: users with publish permission can assign or remove configured labels, with a status badge and history showing formatted timestamps and assigner display names. (#1124)
 - Submit for Review: dataset editors without publish permission can submit drafts for review through a confirmation modal displaying the dataset license, with alerts before and after submission. (#1124)
 - Return to Author: curators can return datasets under review to their authors with a required reason. (#1124)
-- Manage Guestbooks: Edit guestbooks, and copy guestbooks into a prefilled creation form. (#1006)
+- The Manage Guestbooks table now has an Edit action that opens the Edit Guestbook page and a Copy action that opens a prefilled Create Guestbook form. (#1006)
 - Guestbook Responses page with pagination, sorting within the current page, custom question responses, and CSV download. (#1006)
 - Dataset Page: "Styled Citation" now supports selecting any CSL citation style and renders the citation formatted in that style, using citeproc-js in the browser.
 - Dataset Page: added a copy icon in front of "Cite Dataset" to support a quick copy of citation in default style.
@@ -60,12 +60,12 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 - Edit Dataset Template Integration: "Edit Template" dropdown on the Dataset Templates listing now opens the Metadata or Terms editor and shows a "Template updated" toast on return.
 - External Tools: Added guestbook and terms modal for Dataverse external tools.
 - Manage Guestbooks page integration, including:
-  - a guestbooks table with sorting, edit, enable/disable actions, preview, and per-guestbook response download
+  - a guestbooks table with sorting, enable/disable actions, preview, and per-guestbook response download
   - Create Guestbook and Download All Responses actions
-  - the Create and Edit Guestbook pages
+  - the Create Guestbook page
   - a checkbox for including guestbooks from parent collections
 - Dataset Templates UI integration, including create/edit flows, previews, and skeleton states.
-- Dataset Page: added a sidebar to show dataset reviews.
+- Dataset Page: added a sidebar to show dataset reviews
 
 ### Changed
 
