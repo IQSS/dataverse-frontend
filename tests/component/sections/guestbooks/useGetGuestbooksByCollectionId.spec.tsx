@@ -112,6 +112,91 @@ describe('useGetGuestbooksByCollectionId', () => {
 
     cy.wrap(getGuestbooksByCollectionIdStub).should('have.been.calledOnceWith', 1, false, true)
   })
+  ;['succeeds', 'fails'].forEach((outcome) => {
+    it(`keeps the latest inheritance list when an older request ${outcome} afterward`, async () => {
+      const {
+        promise: inheritedGuestbooks,
+        resolve: resolveInheritedGuestbooks,
+        reject: rejectInheritedGuestbooks
+      } = Promise.withResolvers<Guestbook[]>()
+      const localGuestbook = { ...guestbook, id: 11, name: 'Local Guestbook' }
+      const getGuestbooksByCollectionIdStub =
+        guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
+      getGuestbooksByCollectionIdStub.onFirstCall().returns(inheritedGuestbooks)
+      getGuestbooksByCollectionIdStub.onSecondCall().resolves([localGuestbook])
+
+      const { result, rerender } = renderHook(
+        ({ includeInherited }) =>
+          useGetGuestbooksByCollectionId({
+            guestbookRepository,
+            collectionIdOrAlias: 1,
+            includeInherited
+          }),
+        { initialProps: { includeInherited: true } }
+      )
+
+      rerender({ includeInherited: false })
+
+      await waitFor(() => {
+        expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+        expect(result.current.guestbooks).to.deep.equal([localGuestbook])
+      })
+
+      await act(async () => {
+        if (outcome === 'succeeds') {
+          resolveInheritedGuestbooks([guestbook, localGuestbook])
+        } else {
+          rejectInheritedGuestbooks(new ReadError('old inheritance request failed'))
+        }
+        await inheritedGuestbooks.catch(() => undefined)
+      })
+
+      expect(result.current.guestbooks).to.deep.equal([localGuestbook])
+      expect(result.current.errorGetGuestbooksByCollectionId).to.equal(null)
+      expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+    })
+  })
+
+  it('keeps loading the latest inheritance list when an older request finishes first', async () => {
+    const { promise: inheritedGuestbooks, resolve: resolveInheritedGuestbooks } =
+      Promise.withResolvers<Guestbook[]>()
+    const { promise: localGuestbooks, resolve: resolveLocalGuestbooks } =
+      Promise.withResolvers<Guestbook[]>()
+    const localGuestbook = { ...guestbook, id: 11, name: 'Local Guestbook' }
+    const getGuestbooksByCollectionIdStub =
+      guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>
+    getGuestbooksByCollectionIdStub.onFirstCall().returns(inheritedGuestbooks)
+    getGuestbooksByCollectionIdStub.onSecondCall().returns(localGuestbooks)
+
+    const { result, rerender } = renderHook(
+      ({ includeInherited }) =>
+        useGetGuestbooksByCollectionId({
+          guestbookRepository,
+          collectionIdOrAlias: 1,
+          includeInherited
+        }),
+      { initialProps: { includeInherited: true } }
+    )
+
+    rerender({ includeInherited: false })
+
+    await act(async () => {
+      resolveInheritedGuestbooks([guestbook, localGuestbook])
+      await inheritedGuestbooks
+    })
+
+    expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(true)
+    expect(result.current.guestbooks).to.deep.equal([])
+    expect(result.current.errorGetGuestbooksByCollectionId).to.equal(null)
+
+    await act(async () => {
+      resolveLocalGuestbooks([localGuestbook])
+      await localGuestbooks
+    })
+
+    expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+    expect(result.current.guestbooks).to.deep.equal([localGuestbook])
+  })
 
   it('does not fetch when collection id is undefined', async () => {
     const getGuestbooksByCollectionIdStub =

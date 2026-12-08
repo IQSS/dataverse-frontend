@@ -40,6 +40,7 @@ const collectionExpected: Collection = {
   ],
   isMetadataBlockRoot: false,
   isFacetRoot: false,
+  guestbookRoot: false,
   childCount: 0,
   allowedDatasetTypes: undefined
 }
@@ -62,6 +63,19 @@ describe('Collection JSDataverse Repository', () => {
       expect(collection).to.deep.equal(collectionExpected)
     })
   })
+
+  it('persists guestbook inheritance through partial updates without changing collection metadata', async () => {
+    const collectionResponse = await CollectionHelper.create(`test-inheritance-${Date.now()}`)
+    const originalCollection = await collectionRepository.getById(collectionResponse.id)
+
+    for (const guestbookRoot of [true, false]) {
+      await collectionRepository.edit(collectionResponse.id, { guestbookRoot })
+
+      const savedCollection = await collectionRepository.getById(collectionResponse.id)
+      expect(savedCollection).to.deep.equal({ ...originalCollection, guestbookRoot })
+    }
+  })
+
   it('publishes the collection', async () => {
     const timestamp = new Date().valueOf()
     const uniqueCollectionId = `test-publish-collection-${timestamp}`

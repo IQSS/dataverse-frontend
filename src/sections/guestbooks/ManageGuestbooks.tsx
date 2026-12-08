@@ -1,10 +1,11 @@
-import { type ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Form, Table, Alert } from '@iqss/dataverse-design-system'
 import { CaretDown, CaretUp, ChevronExpand, Download } from 'react-bootstrap-icons'
 import { toast } from 'react-toastify'
 import { useNavigate } from 'react-router-dom'
 import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { editCollection } from '@/collection/domain/useCases/editCollection'
 import { Guestbook } from '@/guestbooks/domain/models/Guestbook'
 import { downloadGuestbookResponsesByCollectionId } from '@/guestbooks/domain/useCases/downloadGuestbookResponsesByCollectionId'
 import { downloadGuestbookResponsesByGuestbookId } from '@/guestbooks/domain/useCases/downloadGuestbookResponsesByGuestbookId'
@@ -30,10 +31,18 @@ interface GuestbooksProps {
   collectionId: string
 }
 
-export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksProps) => {
+export const Guestbooks = (props: GuestbooksProps) => (
+  <CollectionGuestbooks key={props.collectionId} {...props} />
+)
+
+const CollectionGuestbooks = ({ collectionRepository, collectionId }: GuestbooksProps) => {
   const { t } = useTranslation('guestbooks')
   const navigate = useNavigate()
-  const [includeGuestbooksFromParent, setIncludeGuestbooksFromParent] = useState(true)
+  const [savedGuestbookRoot, setSavedGuestbookRoot] = useState<boolean>()
+  const [isUpdatingInheritance, setIsUpdatingInheritance] = useState(false)
+  const [updateInheritanceError, setUpdateInheritanceError] = useState<string | null>(null)
+  const isMounted = useRef(true)
+  const inheritanceSavePending = useRef(false)
   const [sortBy, setSortBy] = useState<'name' | 'created' | 'usage' | 'responses' | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [guestbookToPreview, setGuestbookToPreview] = useState<Guestbook | undefined>()
@@ -47,6 +56,9 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
   const { guestbookRepository } = useGuestbookRepositories()
 
   const { collection, isLoading } = useCollection(collectionRepository, collectionId)
+  const guestbookRoot = savedGuestbookRoot ?? collection?.guestbookRoot
+  const includeGuestbooksFromParent = guestbookRoot === false
+  const isInheritanceAvailable = guestbookRoot !== undefined
   const { guestbooks, isLoadingGuestbooksByCollectionId, errorGetGuestbooksByCollectionId } =
     useGetGuestbooksByCollectionId({
       guestbookRepository,
@@ -77,6 +89,13 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
   )
   const isLoadingData =
     isLoading || isLoadingGuestbooksByCollectionId || isLoadingCurrentCollectionGuestbooks
+
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
 
   useEffect(() => {
     setDisplayGuestbooks(guestbooks)
@@ -166,8 +185,36 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
     return collectionHierarchy[collectionHierarchy.length - 2]?.id ?? String(guestbook.dataverseId)
   }
 
-  const handleIncludeGuestbooksFromParentChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setIncludeGuestbooksFromParent(event.target.checked)
+  const handleIncludeGuestbooksFromParentChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    if (!collection || !isInheritanceAvailable || inheritanceSavePending.current) {
+      return
+    }
+
+    const updatedGuestbookRoot = !event.target.checked
+    inheritanceSavePending.current = true
+    setIsUpdatingInheritance(true)
+    setUpdateInheritanceError(null)
+
+    try {
+      await editCollection(
+        collectionRepository,
+        { guestbookRoot: updatedGuestbookRoot },
+        collection.id
+      )
+      if (isMounted.current) {
+        setSavedGuestbookRoot(updatedGuestbookRoot)
+        toast.success(t('alerts.inheritanceUpdated'))
+      }
+    } catch {
+      if (isMounted.current) {
+        setUpdateInheritanceError(t('errors.updateInheritance'))
+      }
+    } finally {
+      inheritanceSavePending.current = false
+      if (isMounted.current) {
+        setIsUpdatingInheritance(false)
+      }
+    }
   }
 
   const handleToggleEnabled = async (guestbook: Guestbook) => {
@@ -281,6 +328,7 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
               id="include-guestbooks-from-parent"
               label={t('filters.includeFromParent', { parent: parentCollectionName })}
               checked={includeGuestbooksFromParent}
+              disabled={!isInheritanceAvailable || isUpdatingInheritance}
               onChange={handleIncludeGuestbooksFromParentChange}
               className={styles['include-templates-filter']}
             />
@@ -300,6 +348,10 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
           )}
         </div>
       </div>
+      {parentCollectionName && !isInheritanceAvailable && (
+        <Alert variant="warning">{t('errors.inheritanceUnavailable')}</Alert>
+      )}
+      {updateInheritanceError && <Alert variant="danger">{updateInheritanceError}</Alert>}
       {guestbookFetchErrors.map((error) => (
         <Alert key={error} variant="danger">
           {error}

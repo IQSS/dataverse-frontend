@@ -37,7 +37,7 @@ export interface CollectionRepository {
     searchText?: string,
     otherUserName?: string
   ) => Promise<MyDataCollectionItemSubset>
-  edit(collectionIdOrAlias: string, updatedCollection: CollectionDTO): Promise<void>
+  edit(collectionIdOrAlias: string, updatedCollection: Partial<CollectionDTO>): Promise<void>
   getFeaturedItems(collectionIdOrAlias?: number | string): Promise<FeaturedItem[]>
   updateFeaturedItems(
     collectionIdOrAlias: number | string,

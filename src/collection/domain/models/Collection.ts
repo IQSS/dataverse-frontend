@@ -16,6 +16,7 @@ export interface Collection {
   contacts: CollectionContact[]
   isMetadataBlockRoot: boolean
   isFacetRoot: boolean
+  guestbookRoot?: boolean
   childCount: number
   allowedDatasetTypes?: DatasetType[]
 }

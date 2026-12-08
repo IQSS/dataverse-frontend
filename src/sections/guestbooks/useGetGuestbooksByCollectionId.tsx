@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ReadError } from '@iqss/dataverse-client-javascript'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { getCollectionById } from '@/collection/domain/useCases/getCollectionById'
 import { Guestbook } from '@/guestbooks/domain/models/Guestbook'
 import { GuestbookRepository } from '@/guestbooks/domain/repositories/GuestbookRepository'
 import { getGuestbooksByCollectionId } from '@/guestbooks/domain/useCases/getGuestbooksByCollectionId'
@@ -7,6 +9,7 @@ import { JSDataverseReadErrorHandler } from '@/shared/helpers/JSDataverseReadErr
 
 interface UseGetGuestbooksByCollectionIdProps {
   guestbookRepository: GuestbookRepository
+  collectionRepository?: CollectionRepository
   collectionIdOrAlias?: number | string
   autoFetch?: boolean
   includeStats?: boolean
@@ -15,6 +18,7 @@ interface UseGetGuestbooksByCollectionIdProps {
 
 export const useGetGuestbooksByCollectionId = ({
   guestbookRepository,
+  collectionRepository,
   collectionIdOrAlias,
   autoFetch = true,
   includeStats = false,
@@ -26,8 +30,10 @@ export const useGetGuestbooksByCollectionId = ({
   const [errorGetGuestbooksByCollectionId, setErrorGetGuestbooksByCollectionId] = useState<
     string | null
   >(null)
+  const latestRequestId = useRef(0)
 
   const fetchGuestbooksByCollectionId = useCallback(async () => {
+    const requestId = ++latestRequestId.current
     if (collectionIdOrAlias === undefined) {
       setGuestbooks([])
       setIsLoadingGuestbooksByCollectionId(false)
@@ -39,14 +45,32 @@ export const useGetGuestbooksByCollectionId = ({
     setErrorGetGuestbooksByCollectionId(null)
 
     try {
+      let includeParentGuestbooks = includeInherited
+      if (includeInherited && collectionRepository) {
+        const collection = await getCollectionById(
+          collectionRepository,
+          String(collectionIdOrAlias)
+        )
+        includeParentGuestbooks = collection.guestbookRoot !== true
+        if (requestId !== latestRequestId.current) {
+          return
+        }
+      }
+
       const fetchedGuestbooks = await getGuestbooksByCollectionId(
         guestbookRepository,
         collectionIdOrAlias,
         includeStats,
-        includeInherited
+        includeParentGuestbooks
       )
+      if (requestId !== latestRequestId.current) {
+        return
+      }
       setGuestbooks(Array.isArray(fetchedGuestbooks) ? fetchedGuestbooks : [])
     } catch (err) {
+      if (requestId !== latestRequestId.current) {
+        return
+      }
       setGuestbooks([])
       if (err instanceof ReadError) {
         const error = new JSDataverseReadErrorHandler(err)
@@ -59,13 +83,24 @@ export const useGetGuestbooksByCollectionId = ({
         )
       }
     } finally {
-      setIsLoadingGuestbooksByCollectionId(false)
+      if (requestId === latestRequestId.current) {
+        setIsLoadingGuestbooksByCollectionId(false)
+      }
     }
-  }, [collectionIdOrAlias, guestbookRepository, includeInherited, includeStats])
+  }, [
+    collectionIdOrAlias,
+    collectionRepository,
+    guestbookRepository,
+    includeInherited,
+    includeStats
+  ])
 
   useEffect(() => {
     if (autoFetch) {
       void fetchGuestbooksByCollectionId()
+    }
+    return () => {
+      latestRequestId.current += 1
     }
   }, [autoFetch, fetchGuestbooksByCollectionId])
 

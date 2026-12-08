@@ -28,6 +28,7 @@ export class JSCollectionMapper {
       contacts: jsCollection.contacts ?? [],
       isMetadataBlockRoot: jsCollection.isMetadataBlockRoot,
       isFacetRoot: jsCollection.isFacetRoot,
+      guestbookRoot: jsCollection.guestbookRoot,
       childCount: jsCollection.childCount,
       allowedDatasetTypes: (jsCollection as unknown as Record<string, unknown>)
         .allowedDatasetTypes as DatasetType[] | undefined
