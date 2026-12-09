@@ -27,7 +27,8 @@ export interface CollectionRepository {
     collectionId: string,
     paginationInfo: CollectionItemsPaginationInfo,
     searchCriteria?: CollectionSearchCriteria,
-    searchService?: string
+    searchService?: string,
+    showTypeCounts?: boolean
   ): Promise<CollectionItemSubset>
   getMyDataItems: (
     roleIds: number[],

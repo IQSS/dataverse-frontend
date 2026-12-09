@@ -10,6 +10,7 @@ interface TypeFiltersProps {
   onItemTypesChange: (itemTypeChange: ItemTypeChange) => void
   isLoadingCollectionItems: boolean
   countPerObjectType?: CountPerObjectType
+  onlyShowCountsForSelectedTypes?: boolean
 }
 
 export interface ItemTypeChange {
@@ -21,13 +22,30 @@ export const TypeFilters = ({
   currentItemTypes,
   onItemTypesChange,
   isLoadingCollectionItems,
-  countPerObjectType
+  countPerObjectType,
+  onlyShowCountsForSelectedTypes = false
 }: TypeFiltersProps) => {
   const { t, i18n } = useTranslation('collection')
   const numberFormatter = new Intl.NumberFormat(i18n.language || i18n.resolvedLanguage)
 
   const handleItemTypeChange = (type: CollectionItemType, checked: boolean) => {
     onItemTypesChange({ type, checked })
+  }
+
+  const renderTypeCount = (type: CollectionItemType, count?: number) => {
+    if (
+      count === undefined ||
+      (onlyShowCountsForSelectedTypes && !currentItemTypes?.includes(type))
+    ) {
+      return null
+    }
+
+    return (
+      <>
+        {' '}
+        <small>{`(${numberFormatter.format(count)})`}</small>
+      </>
+    )
   }
 
   const collectionCheckDisabled =
@@ -53,11 +71,8 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.COLLECTION} />
             <span>
-              {t('collectionFilterTypeLabel')}{' '}
-              {countPerObjectType?.collections !== undefined &&
-                currentItemTypes?.includes(CollectionItemType.COLLECTION) && (
-                  <small>{`(${numberFormatter.format(countPerObjectType.collections)})`}</small>
-                )}
+              {t('collectionFilterTypeLabel')}
+              {renderTypeCount(CollectionItemType.COLLECTION, countPerObjectType?.collections)}
             </span>
           </>
         }
@@ -73,11 +88,8 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.DATASET} />
             <span>
-              {t('datasetFilterTypeLabel')}{' '}
-              {countPerObjectType?.datasets !== undefined &&
-                currentItemTypes?.includes(CollectionItemType.DATASET) && (
-                  <small>{`(${numberFormatter.format(countPerObjectType.datasets)})`}</small>
-                )}
+              {t('datasetFilterTypeLabel')}
+              {renderTypeCount(CollectionItemType.DATASET, countPerObjectType?.datasets)}
             </span>
           </>
         }
@@ -93,11 +105,8 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.FILE} />
             <span>
-              {t('fileFilterTypeLabel')}{' '}
-              {countPerObjectType?.files !== undefined &&
-                currentItemTypes?.includes(CollectionItemType.FILE) && (
-                  <small>{`(${numberFormatter.format(countPerObjectType.files)})`}</small>
-                )}
+              {t('fileFilterTypeLabel')}
+              {renderTypeCount(CollectionItemType.FILE, countPerObjectType?.files)}
             </span>
           </>
         }

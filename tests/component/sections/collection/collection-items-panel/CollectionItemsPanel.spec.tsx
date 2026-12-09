@@ -26,12 +26,26 @@ const items = CollectionItemsMother.createItems({
 
 const facets = CollectionItemsMother.createItemsFacets()
 
-const itemsWithCount: CollectionItemSubset = { items, facets, totalItemCount }
+const itemsWithCount: CollectionItemSubset = {
+  items,
+  facets,
+  totalItemCount,
+  countPerObjectType: {
+    collections: 20,
+    datasets: 40,
+    files: 140
+  }
+}
 
 const emptyItemsWithCount: CollectionItemSubset = {
   items: [],
   facets: [],
-  totalItemCount: 0
+  totalItemCount: 0,
+  countPerObjectType: {
+    collections: 0,
+    datasets: 0,
+    files: 0
+  }
 }
 
 function CollectionItemsPanel({
@@ -58,7 +72,8 @@ type GetItemsStub = sinon.SinonStub<
     collectionId: string,
     paginationInfo: CollectionItemsPaginationInfo,
     searchCriteria?: CollectionSearchCriteria,
-    searchService?: string
+    searchService?: string,
+    showTypeCounts?: boolean
   ],
   Promise<CollectionItemSubset>
 >
@@ -989,6 +1004,76 @@ describe('CollectionItemsPanel', () => {
     // And the key was cleared since there is no next page
     cy.window().then((win) => {
       expect(win.sessionStorage.getItem('search_service')).to.be.null
+    })
+  })
+
+  it('displays counts on first page, retains them while scrolling, and updates them on search or filter change', () => {
+    const nextPageItemsWithoutCounts: CollectionItemSubset = {
+      items,
+      facets,
+      totalItemCount
+    }
+
+    const updatedItemsWithCount: CollectionItemSubset = {
+      items: items.slice(0, 3),
+      facets,
+      totalItemCount: 3,
+      countPerObjectType: {
+        collections: 1,
+        datasets: 2,
+        files: 0
+      }
+    }
+
+    getItems.onCall(0).resolves(itemsWithCount)
+    getItems.onCall(1).resolves(nextPageItemsWithoutCounts)
+    getItems.onCall(2).resolves(updatedItemsWithCount)
+
+    cy.customMount(
+      <CollectionItemsPanel
+        collectionId={ROOT_COLLECTION_ALIAS}
+        collectionRepository={collectionRepository}
+        collectionQueryParams={{
+          pageQuery: 1,
+          searchQuery: undefined,
+          typesQuery: undefined,
+          filtersQuery: undefined
+        }}
+        addDataSlot={null}
+      />
+    )
+
+    cy.findByRole('checkbox', { name: /Collections \(20\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Datasets \(40\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Files \(140\)$/ }).should('exist')
+
+    cy.wrap(getItems).should((stub) => {
+      const getItemsSpy = stub as unknown as Cypress.Agent<sinon.SinonSpy>
+      expect(getItemsSpy.getCall(0).args[4]).to.equal(true)
+    })
+
+    // Scrolling to load next page should not request type counts and should retain existing counts
+    cy.findByTestId('items-list-scrollable-container').scrollTo('bottom')
+    cy.findByTestId('items-list').children().should('have.length', 20)
+
+    cy.wrap(getItems).should((stub) => {
+      const getItemsSpy = stub as unknown as Cypress.Agent<sinon.SinonSpy>
+      expect(getItemsSpy.getCall(1).args[4]).to.equal(false)
+    })
+    cy.findByRole('checkbox', { name: /Collections \(20\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Datasets \(40\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Files \(140\)$/ }).should('exist')
+
+    // Submitting a search resets to page 1 and requests updated type counts
+    cy.findByPlaceholderText('Search this collection...').type('darwin{enter}')
+
+    cy.findByRole('checkbox', { name: /Collections \(1\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Datasets \(2\)$/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Files \(0\)$/ }).should('exist')
+
+    cy.wrap(getItems).should((stub) => {
+      const getItemsSpy = stub as unknown as Cypress.Agent<sinon.SinonSpy>
+      expect(getItemsSpy.getCall(2).args[4]).to.equal(true)
     })
   })
 })

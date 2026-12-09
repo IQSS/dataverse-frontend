@@ -143,4 +143,39 @@ describe('TypeFilters', () => {
       cy.findByRole('checkbox', { name: /Files/ }).click()
     })
   })
+
+  it('displays counts for all types including unselected ones by default', () => {
+    const onItemTypesChange = cy.stub().as('onItemTypesChange')
+
+    cy.customMount(
+      <TypeFilters
+        onItemTypesChange={onItemTypesChange}
+        isLoadingCollectionItems={false}
+        currentItemTypes={[CollectionItemType.COLLECTION, CollectionItemType.DATASET]}
+        countPerObjectType={{ collections: 10, datasets: 5, files: 0 }}
+      />
+    )
+
+    cy.findByRole('checkbox', { name: /Collections \(10\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Datasets \(5\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Files \(0\)$/ }).should('not.be.checked')
+  })
+
+  it('only displays counts for selected types when onlyShowCountsForSelectedTypes is true', () => {
+    const onItemTypesChange = cy.stub().as('onItemTypesChange')
+
+    cy.customMount(
+      <TypeFilters
+        onItemTypesChange={onItemTypesChange}
+        isLoadingCollectionItems={false}
+        currentItemTypes={[CollectionItemType.COLLECTION]}
+        countPerObjectType={{ collections: 10, datasets: 5, files: 2 }}
+        onlyShowCountsForSelectedTypes={true}
+      />
+    )
+
+    cy.findByRole('checkbox', { name: /Collections \(10\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Datasets$/ }).should('not.be.checked')
+    cy.findByRole('checkbox', { name: /Files$/ }).should('not.be.checked')
+  })
 })

@@ -4,7 +4,8 @@ import { CollectionRepository } from '@/collection/domain/repositories/Collectio
 import {
   CollectionItem,
   CollectionItemsFacet,
-  CollectionItemSubset
+  CollectionItemSubset,
+  CountPerObjectType
 } from '@/collection/domain/models/CollectionItemSubset'
 import { CollectionItemsPaginationInfo } from '@/collection/domain/models/CollectionItemsPaginationInfo'
 import { CollectionSearchCriteria } from '@/collection/domain/models/CollectionSearchCriteria'
@@ -16,6 +17,7 @@ type UseGetAccumulatedItemsReturnType = {
   isLoadingItems: boolean
   accumulatedItems: CollectionItem[]
   facets: CollectionItemsFacet[]
+  countPerObjectType?: CountPerObjectType
   totalAvailable: number | undefined
   hasNextPage: boolean
   error: string | null
@@ -41,6 +43,9 @@ export const useGetAccumulatedItems = ({
   const [isLoadingItems, setIsLoadingItems] = useState(false)
   const [accumulatedItems, setAccumulatedItems] = useState<CollectionItem[]>([])
   const [facets, setFacets] = useState<CollectionItemsFacet[]>([])
+  const [countPerObjectType, setCountPerObjectType] = useState<CountPerObjectType | undefined>(
+    undefined
+  )
 
   const [hasNextPage, setHasNextPage] = useState<boolean>(true)
   const [totalAvailable, setTotalAvailable] = useState<number | undefined>(undefined)
@@ -62,13 +67,16 @@ export const useGetAccumulatedItems = ({
     const searchServiceFromSessionStorage: string | undefined =
       sessionStorage.getItem(CollectionItemsQueryParams.SEARCH_SERVICE) ?? undefined
 
+    const shouldRequestTypeCounts = pagination.page === 1
+
     try {
-      const { items, facets, totalItemCount } = await loadNextItems(
+      const { items, facets, totalItemCount, countPerObjectType } = await loadNextItems(
         collectionRepository,
         collectionId,
         pagination,
         searchCriteria,
-        searchServiceFromSessionStorage
+        searchServiceFromSessionStorage,
+        shouldRequestTypeCounts
       )
 
       const newAccumulatedItems = !resetAccumulated ? [...accumulatedItems, ...items] : items
@@ -76,6 +84,10 @@ export const useGetAccumulatedItems = ({
       setAccumulatedItems(newAccumulatedItems)
 
       setFacets(facets)
+
+      if (shouldRequestTypeCounts || countPerObjectType !== undefined) {
+        setCountPerObjectType(countPerObjectType)
+      }
 
       setTotalAvailable(totalItemCount)
 
@@ -110,6 +122,7 @@ export const useGetAccumulatedItems = ({
     isLoadingItems,
     accumulatedItems,
     facets,
+    countPerObjectType,
     totalAvailable,
     hasNextPage,
     error,
@@ -125,14 +138,16 @@ async function loadNextItems(
   collectionId: string,
   paginationInfo: CollectionItemsPaginationInfo,
   searchCriteria: CollectionSearchCriteria,
-  searchService?: string
+  searchService?: string,
+  showTypeCounts?: boolean
 ): Promise<CollectionItemSubset> {
   return getCollectionItems(
     collectionRepository,
     collectionId,
     paginationInfo,
     searchCriteria,
-    searchService
+    searchService,
+    showTypeCounts
   ).catch((err: Error) => {
     throw new Error(err.message)
   })
