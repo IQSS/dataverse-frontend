@@ -72,7 +72,8 @@ export class CollectionJSDataverseRepository implements CollectionRepository {
     collectionId: string,
     paginationInfo: CollectionItemsPaginationInfo,
     searchCriteria: CollectionSearchCriteria,
-    searchService?: string
+    searchService?: string,
+    showTypeCounts = false
   ): Promise<CollectionItemSubset> {
     return getCollectionItems
       .execute(
@@ -81,7 +82,7 @@ export class CollectionJSDataverseRepository implements CollectionRepository {
         paginationInfo?.offset,
         searchCriteria,
         searchService,
-        true
+        showTypeCounts
       )
       .then((jsCollectionItemSubset) => {
         const collectionItemsPreviewsMapped = JSCollectionItemsMapper.toCollectionItemsPreviews(

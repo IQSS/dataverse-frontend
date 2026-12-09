@@ -25,7 +25,8 @@ export const TypeFilters = ({
   countPerObjectType,
   onlyShowCountsForSelectedTypes = false
 }: TypeFiltersProps) => {
-  const { t } = useTranslation('collection')
+  const { t, i18n } = useTranslation('collection')
+  const numberFormatter = new Intl.NumberFormat(i18n.language || i18n.resolvedLanguage)
 
   const handleItemTypeChange = (type: CollectionItemType, checked: boolean) => {
     onItemTypesChange({ type, checked })
@@ -39,7 +40,12 @@ export const TypeFilters = ({
       return null
     }
 
-    return <small>{`(${Intl.NumberFormat().format(count)})`}</small>
+    return (
+      <>
+        {' '}
+        <small>{`(${numberFormatter.format(count)})`}</small>
+      </>
+    )
   }
 
   const collectionCheckDisabled =
@@ -65,7 +71,7 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.COLLECTION} />
             <span>
-              {t('collectionFilterTypeLabel')}{' '}
+              {t('collectionFilterTypeLabel')}
               {renderTypeCount(CollectionItemType.COLLECTION, countPerObjectType?.collections)}
             </span>
           </>
@@ -82,7 +88,7 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.DATASET} />
             <span>
-              {t('datasetFilterTypeLabel')}{' '}
+              {t('datasetFilterTypeLabel')}
               {renderTypeCount(CollectionItemType.DATASET, countPerObjectType?.datasets)}
             </span>
           </>
@@ -99,7 +105,7 @@ export const TypeFilters = ({
           <>
             <Icon name={IconName.FILE} />
             <span>
-              {t('fileFilterTypeLabel')}{' '}
+              {t('fileFilterTypeLabel')}
               {renderTypeCount(CollectionItemType.FILE, countPerObjectType?.files)}
             </span>
           </>

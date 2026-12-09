@@ -18,6 +18,22 @@ describe('TypeFilters', () => {
     cy.findByRole('checkbox', { name: /Files/ }).should('be.checked')
   })
 
+  it('formats type counts with the active language', () => {
+    cy.setLanguage('es').then(() => {
+      cy.customMount(
+        <TypeFilters
+          onItemTypesChange={cy.stub()}
+          isLoadingCollectionItems={false}
+          currentItemTypes={[CollectionItemType.COLLECTION, CollectionItemType.DATASET]}
+          countPerObjectType={{ collections: 53_305, datasets: 4_940, files: 1 }}
+        />
+      )
+    })
+
+    cy.findByRole('checkbox', { name: /Colecciones \(53\.305\)/ }).should('exist')
+    cy.findByRole('checkbox', { name: /Datasets \(4940\)/ }).should('exist')
+  })
+
   it('if there is only one selected checkbox this one is disabled so user can not deselect all of them', () => {
     const onItemTypesChange = cy.stub().as('onItemTypesChange')
 
@@ -140,9 +156,9 @@ describe('TypeFilters', () => {
       />
     )
 
-    cy.findByRole('checkbox', { name: 'Collections (10)' }).should('be.checked')
-    cy.findByRole('checkbox', { name: 'Datasets (5)' }).should('be.checked')
-    cy.findByRole('checkbox', { name: 'Files (0)' }).should('not.be.checked')
+    cy.findByRole('checkbox', { name: /Collections \(10\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Datasets \(5\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Files \(0\)$/ }).should('not.be.checked')
   })
 
   it('only displays counts for selected types when onlyShowCountsForSelectedTypes is true', () => {
@@ -158,8 +174,8 @@ describe('TypeFilters', () => {
       />
     )
 
-    cy.findByRole('checkbox', { name: 'Collections (10)' }).should('be.checked')
-    cy.findByRole('checkbox', { name: 'Datasets' }).should('not.be.checked')
-    cy.findByRole('checkbox', { name: 'Files' }).should('not.be.checked')
+    cy.findByRole('checkbox', { name: /Collections \(10\)$/ }).should('be.checked')
+    cy.findByRole('checkbox', { name: /Datasets$/ }).should('not.be.checked')
+    cy.findByRole('checkbox', { name: /Files$/ }).should('not.be.checked')
   })
 })

@@ -8,10 +8,11 @@ export async function getCollectionItems(
   collectionId: string,
   paginationInfo: CollectionItemsPaginationInfo,
   searchCriteria: CollectionSearchCriteria,
-  searchService?: string
+  searchService?: string,
+  showTypeCounts?: boolean
 ): Promise<CollectionItemSubset> {
   return collectionRepository
-    .getItems(collectionId, paginationInfo, searchCriteria, searchService)
+    .getItems(collectionId, paginationInfo, searchCriteria, searchService, showTypeCounts)
     .catch((error: Error) => {
       throw new Error(error.message)
     })

@@ -9,6 +9,9 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 ### Added
 
 - Collection Page: display result counts next to Collections, Datasets, and Files type filters. (#1166)
+- Dataset curation status management for the latest draft: users with publish permission can assign or remove configured labels, with a status badge and history showing formatted timestamps and assigner display names. (#1124)
+- Submit for Review: dataset editors without publish permission can submit drafts for review through a confirmation modal displaying the dataset license, with alerts before and after submission. (#1124)
+- Return to Author: curators can return datasets under review to their authors with a required reason. (#1124)
 - Manage Guestbooks: Edit guestbooks, and copy guestbooks into a prefilled creation form. (#1006)
 - Guestbook Responses page with pagination, sorting within the current page, custom question responses, and CSV download. (#1006)
 - Dataset Page: "Styled Citation" now supports selecting any CSL citation style and renders the citation formatted in that style, using citeproc-js in the browser.
@@ -18,10 +21,16 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- `backendUrl` in `config.js` is now optional. When omitted or empty, the SPA uses the origin it is served from (e.g. when deployed as a war in the same Payara as Dataverse).
 - Rename the "View" action to "Preview" for guestbooks and dataset templates to match JSF. (#1006)
 
 ### Fixed
 
+- Dataset Versions: the "View Differences" modal now shows file tags and categories for added, removed, replaced, and changed files.
+- Wait for the completed multi-file ZIP response before refreshing download counts in the E2E test.
+- Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)
+- Display localized, human-readable publication relation labels in metadata editing and dataset metadata while preserving stored values. (#1041)
+- Format dates, file sizes, and counts using the active interface locale, preserving regional formatting such as es-MX even when translations fall back to es; normalize configured language-code casing for initialization and switching; use consistent 1024-based file-size units in search, detail, and download views; translate known file labels and search facets while preserving custom metadata and raw filter values. (#1063)
 - Navigate back to the dataset page instead of the collection page when clicking Cancel on the edit dataset metadata page. (#1146)
 - Show success toast notification when dataset publishing completes. (#1129)
 - Allow plain text URLs to be clickable in dataset description and metadata fields. (#1147)

@@ -13,8 +13,9 @@ on:
           - qa
           - demo
           - production
+          - unspecified
       basepath:
-        description: 'Server base path (without slashes) for serving the application (e.g., modern). If left blank, it will try to deploy to the root base path.'
+        description: 'Server base path (without slashes) for serving the application (e.g., modern). If left blank, it will try to deploy to the root base path. If you select unspecified as the target environment, the frontend will automatically use the current page origin as the Dataverse backend URL after deployment.'
         type: string
         required: false
 
@@ -45,6 +46,10 @@ jobs:
 
       - name: Build with base path
         run: npm run build -- --base=/${{ github.event.inputs.basepath }}
+
+      - name: Configure same-origin backend for unspecified environment
+        if: ${{ github.event.inputs.environment == 'unspecified' }}
+        run: node ./scripts/write-runtime-config.mjs --use-origin
 
       - name: Override runtime config.js for BETA
         if: ${{ github.event.inputs.environment == 'beta' }}
