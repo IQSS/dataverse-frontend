@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Tabs } from '@iqss/dataverse-design-system'
 import { DataverseInfoRepository } from '@/info/domain/repositories/DataverseInfoRepository'
 import { useLoading } from '../../shared/contexts/loading/LoadingContext'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import { ValidTokenNotLinkedAccountForm } from './valid-token-not-linked-account-form/ValidTokenNotLinkedAccountForm'
 import styles from './SignUp.module.scss'
 
@@ -17,6 +18,7 @@ export const SignUp = ({
 }: SignUpProps) => {
   const { t } = useTranslation('signUp')
   const { setIsLoading } = useLoading()
+  useDocumentTitle(t('pageTitle'), { useRootFallback: true })
 
   useEffect(() => setIsLoading(false), [setIsLoading])
 

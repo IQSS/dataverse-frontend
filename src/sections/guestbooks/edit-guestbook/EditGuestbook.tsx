@@ -15,6 +15,7 @@ import { useGuestbookRepositories } from '@/shared/contexts/repositories/Reposit
 import { GuestbookSkeleton } from '../GuestbookSkeleton'
 import { GuestbookForm } from '../guestbook-form/GuestbookForm'
 import { useEditGuestbook } from './useEditGuestbook'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface EditGuestbookProps {
   collectionId: string
@@ -36,6 +37,11 @@ export const EditGuestbook = ({
   const { guestbook, isLoadingGuestbook, errorGetGuestbook } = useGetGuestbookById({
     guestbookRepository,
     guestbookId
+  })
+  useDocumentTitle(t('edit.title'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoading && !isLoadingGuestbook && Boolean(collection) && Boolean(guestbook)
   })
   const guestbooksGuideUrl =
     'https://guides.dataverse.org/en/latest/user/dataverse-management.html#dataset-guestbooks'

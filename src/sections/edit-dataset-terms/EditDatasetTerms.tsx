@@ -12,6 +12,7 @@ import { BreadcrumbsGenerator } from '../shared/hierarchy/BreadcrumbsGenerator'
 import { NotFoundPage } from '../not-found-page/NotFoundPage'
 import { AppLoader } from '../shared/layout/app-loader/AppLoader'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useDocumentTitle, getContainingCollectionName } from '@/shared/hooks/useDocumentTitle'
 import { ConfirmLeaveModal } from './confirm-leave-modal/ConfirmLeaveModal'
 import styles from './EditDatasetTerms.module.scss'
 
@@ -30,6 +31,13 @@ export const EditDatasetTerms = ({
   const [activeKey, setActiveKey] = useState<string>(defaultActiveTabKey)
   const { dataset, isLoading } = useDataset()
   const { setIsLoading } = useLoading()
+  const parentCollectionName =
+    dataset?.hierarchy.parent?.name || getContainingCollectionName(dataset?.hierarchy)
+  useDocumentTitle(dataset?.version.title, {
+    parentTitle: parentCollectionName,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(dataset)
+  })
   const isMobile = useMediaQuery('(max-width: 576px)')
 
   const [showUnsavedChangesModal, setShowUnsavedChangesModal] = useState(false)

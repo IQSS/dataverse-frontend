@@ -1,5 +1,5 @@
 import type { JSX } from 'keycloakify/tools/JSX'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { kcSanitize } from 'keycloakify/lib/kcSanitize'
 import { useIsPasswordRevealed } from 'keycloakify/tools/useIsPasswordRevealed'
 import type { PageProps } from 'keycloakify/login/pages/PageProps'
@@ -48,6 +48,27 @@ export default function Login(props: PageProps<Extract<KcContext, { pageId: 'log
   const { msg, msgStr } = i18n
 
   const [isLoginButtonDisabled, setIsLoginButtonDisabled] = useState(false)
+  const [rootCollectionName, setRootCollectionName] = useState<string>()
+
+  useEffect(() => {
+    const abortController = new AbortController()
+
+    fetch('/api/dataverses/:root', { signal: abortController.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { data?: { name?: unknown } } | null) => {
+        const resolvedName = typeof payload?.data?.name === 'string' ? payload.data.name.trim() : ''
+        if (resolvedName.length > 0) {
+          setRootCollectionName(resolvedName)
+        }
+      })
+      .catch(() => undefined)
+
+    return () => {
+      abortController.abort()
+    }
+  }, [])
+
+  const resolvedDataverseName = rootCollectionName || realm.displayName || realm.name
 
   return (
     <Template
@@ -57,6 +78,7 @@ export default function Login(props: PageProps<Extract<KcContext, { pageId: 'log
       classes={classes}
       displayMessage={!messagesPerField.existsError('username', 'password')}
       headerNode={msg('loginAccountTitle')}
+      documentTitle={msgStr('loginPageTitle', resolvedDataverseName)}
       displayInfo={realm.password && realm.registrationAllowed && !registrationDisabled}
       infoNode={
         <div className={styles.info} id="kc-registration-container">

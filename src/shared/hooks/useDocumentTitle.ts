@@ -1,4 +1,9 @@
 import { useEffect } from 'react'
+import {
+  DvObjectType,
+  UpwardHierarchyNode
+} from '@/shared/hierarchy/domain/models/UpwardHierarchyNode'
+import { useRootCollection } from '@/shared/contexts/root-collection/RootCollectionProvider'
 
 export const DEFAULT_DOCUMENT_TITLE = 'Dataverse'
 
@@ -18,9 +23,23 @@ export const resetDefaultInstallationName = (): void => {
 
 export interface UseDocumentTitleOptions {
   parentTitle?: string
+  useRootFallback?: boolean
   restoreOnUnmount?: boolean
   defaultTitle?: string
   enabled?: boolean
+}
+
+export const getContainingCollectionName = (
+  hierarchy?: UpwardHierarchyNode
+): string | undefined => {
+  if (!hierarchy) {
+    return undefined
+  }
+
+  return hierarchy
+    .toArray()
+    .filter((node) => node.type === DvObjectType.COLLECTION)
+    .at(-1)?.name
 }
 
 export const formatDocumentTitle = (title?: string, parentTitle?: string): string => {
@@ -37,22 +56,28 @@ export const formatDocumentTitle = (title?: string, parentTitle?: string): strin
 }
 
 export const useDocumentTitle = (title?: string, options?: UseDocumentTitleOptions): void => {
+  const { rootCollection } = useRootCollection()
   const enabled = options?.enabled ?? true
+  const resolvedParentTitle =
+    options?.parentTitle ||
+    (options?.useRootFallback ? rootCollection?.name || getDefaultInstallationName() : undefined)
+  const fallbackTitle =
+    options?.defaultTitle || rootCollection?.name || getDefaultInstallationName()
 
   useEffect(() => {
-    if (!enabled || (!title && !options?.parentTitle)) {
+    if (!enabled || !title) {
       return
     }
 
     const previousTitle = document.title
-    document.title = formatDocumentTitle(title, options?.parentTitle)
+    document.title = formatDocumentTitle(title, resolvedParentTitle)
 
     return () => {
       if (options?.restoreOnUnmount) {
         document.title = previousTitle
       } else {
-        document.title = options?.defaultTitle || getDefaultInstallationName()
+        document.title = fallbackTitle
       }
     }
-  }, [title, options?.parentTitle, options?.restoreOnUnmount, options?.defaultTitle, enabled])
+  }, [title, resolvedParentTitle, options?.restoreOnUnmount, fallbackTitle, enabled])
 }

@@ -40,6 +40,7 @@ import { TemplatePreviewModal } from './template-preview-modal/TemplatePreviewMo
 import { useCopyTemplate } from './useCopyTemplate'
 import { useSetTemplateAsDefault } from './useSetTemplateAsDefault'
 import { useLoading } from '@/shared/contexts/loading/LoadingContext'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 import styles from './DatasetTemplates.module.scss'
 
@@ -81,6 +82,11 @@ export const DatasetTemplates = ({
     collectionRepository,
     collectionId
   )
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
   const {
     datasetTemplates,
     isLoadingDatasetTemplates,

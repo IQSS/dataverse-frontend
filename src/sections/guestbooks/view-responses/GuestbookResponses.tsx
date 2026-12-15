@@ -19,6 +19,7 @@ import { useLoading } from '@/shared/contexts/loading/LoadingContext'
 import { useGuestbookRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { GuestbookSkeleton } from '../GuestbookSkeleton'
 import { useGetGuestbookResponsesByGuestbookId } from './useGetGuestbookResponsesByGuestbookId'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import styles from '../Guestbooks.module.scss'
 
 interface GuestbookResponsesProps {
@@ -60,6 +61,11 @@ export const GuestbookResponses = ({
   const { guestbook, isLoadingGuestbook, errorGetGuestbook } = useGetGuestbookById({
     guestbookRepository,
     guestbookId
+  })
+  useDocumentTitle(t('responses.title'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoading && !isLoadingGuestbook && Boolean(collection) && Boolean(guestbook)
   })
   const {
     guestbookResponses,

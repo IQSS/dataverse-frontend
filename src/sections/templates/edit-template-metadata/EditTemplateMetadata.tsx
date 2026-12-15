@@ -12,6 +12,7 @@ import { TemplateMetadataForm } from '@/sections/shared/form/TemplateMetadataFor
 import { RouteWithParams } from '@/sections/Route.enum'
 import { useLoading } from '@/shared/contexts/loading/LoadingContext'
 import { EditTemplateMetadataSkeleton } from './EditTemplateMetadataSkeleton'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import styles from '../create-template/CreateTemplate.module.scss'
 
 interface EditTemplateMetadataProps {
@@ -38,6 +39,16 @@ export const EditTemplateMetadata = ({
   const { template, isLoadingTemplate, errorGetTemplate } = useGetTemplate({
     templateRepository,
     templateId
+  })
+  useDocumentTitle(t('editTemplate.metadataPageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled:
+      !isLoadingCollection &&
+      !isLoadingTemplate &&
+      !errorGetTemplate &&
+      Boolean(collection) &&
+      Boolean(template)
   })
 
   const isLoadingData = isLoadingCollection || isLoadingTemplate

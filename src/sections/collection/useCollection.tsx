@@ -5,12 +5,17 @@ import { getCollectionById } from '../../collection/domain/useCases/getCollectio
 
 export function useCollection(
   collectionRepository: CollectionRepository,
-  collectionId?: string | undefined
+  collectionId?: string | undefined,
+  enabled = true
 ) {
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(enabled)
   const [collection, setCollection] = useState<Collection>()
 
   const getCollection = useCallback(() => {
+    if (!enabled) {
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
     setCollection(undefined)
     getCollectionById(collectionRepository, collectionId)
@@ -23,7 +28,7 @@ export function useCollection(
       .finally(() => {
         setIsLoading(false)
       })
-  }, [collectionRepository, collectionId])
+  }, [collectionRepository, collectionId, enabled])
 
   useEffect(() => {
     getCollection()

@@ -6,6 +6,8 @@ import {
   FileTypeMother
 } from '@tests/component/files/domain/models/FileMetadataMother'
 import { LoadingProvider } from '../../../../src/shared/contexts/loading/LoadingProvider'
+import { DatasetVersionMother } from '@tests/component/dataset/domain/models/DatasetMother'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 import { FileMockRepository } from '../../../../src/stories/file/FileMockRepository'
 import { DatasetMockRepository } from '../../../../src/stories/dataset/DatasetMockRepository'
 import { WithRepositories } from '@tests/component/WithRepositories'
@@ -177,5 +179,37 @@ describe('ReplaceFile', () => {
 
     // Check toast
     cy.findByText('The file has been replaced successfully.')
+  })
+
+  it('sets document.title to owning dataset version title and containing collection', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const datasetNode = UpwardHierarchyNodeMother.createDataset({
+      name: 'Replication Data',
+      parent: subCollection
+    })
+    const fileInSubCollection = FileMother.create({
+      name: 'data.tab',
+      datasetVersion: DatasetVersionMother.create({ title: 'Replication Data' }),
+      hierarchy: UpwardHierarchyNodeMother.createFile({ name: 'data.tab', parent: datasetNode })
+    })
+    fileMockRepository.getById = cy.stub().resolves(fileInSubCollection)
+
+    cy.customMount(
+      withProviders(
+        <ReplaceFile
+          datasetVersionFromParams=":latest"
+          datasetPidFromParams="doi:10.5072/FK2/8YOKQI"
+          fileIdFromParams={1}
+          fileRepository={fileMockRepository}
+          referrer={ReplaceFileReferrer.FILE}
+        />
+      )
+    )
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
   })
 })

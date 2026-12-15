@@ -12,6 +12,7 @@ import {
 } from '@/sections/edit-file-metadata/EditFilesList'
 import { useLoading } from '../../shared/contexts/loading/LoadingContext'
 import { useFile } from '@/sections/file/useFile'
+import { useDocumentTitle, getContainingCollectionName } from '@/shared/hooks/useDocumentTitle'
 import styles from './EditFileMetadata.module.scss'
 
 interface EditFileMetadataProps {
@@ -28,9 +29,16 @@ export enum EditFileMetadataReferrer {
 
 export const EditFileMetadata = ({ fileId, fileRepository, referrer }: EditFileMetadataProps) => {
   const { t: tEditFileMetadata } = useTranslation('editFileMetadata')
-  const { t: tFiles } = useTranslation('files')
+  const { t: tFiles, i18n } = useTranslation('files')
   const { setIsLoading } = useLoading()
   const { file, isLoading } = useFile(fileRepository, fileId)
+  const containingCollectionName =
+    file?.hierarchy.parent?.parent?.name || getContainingCollectionName(file?.hierarchy)
+  useDocumentTitle(file?.datasetVersion.title, {
+    parentTitle: containingCollectionName,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(file)
+  })
 
   useEffect(() => {
     setIsLoading(isLoading)
@@ -70,7 +78,10 @@ export const EditFileMetadata = ({ fileId, fileRepository, referrer }: EditFileM
             <div className={styles.tab_container}>
               <EditFilesList
                 fileRepository={fileRepository}
-                editFileMetadataFormData={createEditFileMetadataFormData(file)}
+                editFileMetadataFormData={createEditFileMetadataFormData(
+                  file,
+                  i18n.language || i18n.resolvedLanguage
+                )}
                 referrer={referrer}
                 datasetPersistentId={file.hierarchy.parent?.persistentId}
                 datasetLastUpdateTime={file.datasetVersion.lastUpdateTime}
@@ -82,14 +93,14 @@ export const EditFileMetadata = ({ fileId, fileRepository, referrer }: EditFileM
     </section>
   )
 }
-const createEditFileMetadataFormData = (file: File): EditFileMetadataFormData => {
+const createEditFileMetadataFormData = (file: File, locale?: string): EditFileMetadataFormData => {
   return {
     files: [
       {
         id: file.id,
         fileName: file.name,
         fileType: file.metadata.type.value,
-        fileSizeString: file.metadata.size.toString(),
+        fileSizeString: file.metadata.size.toString(locale),
         checksumValue: file.metadata.checksum?.value.toString(),
         checksumAlgorithm: file.metadata.checksum?.algorithm,
         description: file.metadata.description ?? '',

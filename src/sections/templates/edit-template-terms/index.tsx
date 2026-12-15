@@ -12,19 +12,24 @@ import styles from '../create-template/CreateTemplate.module.scss'
 import termsStyles from './EditTemplateTerms.module.scss'
 import { EditTemplateTermsSkeleton } from './EditTemplateTermsSkeleton'
 import { useLoading } from '@/shared/contexts/loading/LoadingContext'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { useCollection } from '@/sections/collection/useCollection'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface EditTemplateTermsProps {
   collectionId: string
   templateId: number
   templateRepository: TemplateRepository
   licenseRepository: LicenseRepository
+  collectionRepository?: CollectionRepository
 }
 
 export const EditTemplateTerms = ({
   collectionId,
   templateId,
   templateRepository,
-  licenseRepository
+  licenseRepository,
+  collectionRepository
 }: EditTemplateTermsProps) => {
   const { t } = useTranslation('datasetTemplates')
   const { t: tDataset } = useTranslation('dataset')
@@ -40,6 +45,16 @@ export const EditTemplateTerms = ({
   const { template, isLoadingTemplate, errorGetTemplate } = useGetTemplate({
     templateRepository,
     templateId
+  })
+  const { collection } = useCollection(
+    collectionRepository as CollectionRepository,
+    collectionId,
+    Boolean(collectionRepository)
+  )
+  useDocumentTitle(t('editTemplate.termsPageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingTemplate && !errorGetTemplate && Boolean(template)
   })
   const showCreateSuccess = Boolean(
     (location.state as { fromCreateTemplate?: boolean } | null)?.fromCreateTemplate

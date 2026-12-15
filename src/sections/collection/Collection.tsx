@@ -53,7 +53,9 @@ export function Collection({
     isLoading: isLoadingCollection,
     refetchCollection
   } = useCollection(collectionRepository, collectionIdFromParams)
-  useDocumentTitle(collection?.name)
+  useDocumentTitle(collection?.name, {
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
   useEffect(() => {
     const rootName = collection?.hierarchy.toArray()[0]?.name || collection?.name
     if (rootName) {

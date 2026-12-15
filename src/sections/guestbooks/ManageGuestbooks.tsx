@@ -23,6 +23,7 @@ import { GuestbookSkeleton } from './GuestbookSkeleton'
 import { GuestbooksEmptyState } from './GuestbooksEmptyState'
 import { PreviewGuestbookModal } from './preview-modal/PreviewGuestbookModal'
 import { useGetGuestbooksByCollectionId } from './useGetGuestbooksByCollectionId'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import styles from './Guestbooks.module.scss'
 
 interface GuestbooksProps {
@@ -47,6 +48,11 @@ export const Guestbooks = ({ collectionRepository, collectionId }: GuestbooksPro
   const { guestbookRepository } = useGuestbookRepositories()
 
   const { collection, isLoading } = useCollection(collectionRepository, collectionId)
+  useDocumentTitle(t('title'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(collection)
+  })
   const { guestbooks, isLoadingGuestbooksByCollectionId, errorGetGuestbooksByCollectionId } =
     useGetGuestbooksByCollectionId({
       guestbookRepository,

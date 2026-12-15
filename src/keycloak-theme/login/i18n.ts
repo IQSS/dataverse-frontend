@@ -7,6 +7,7 @@ const { useI18n, ofTypeI18n } = i18nBuilder
   .withThemeName<ThemeName>()
   .withCustomTranslations({
     en: {
+      loginPageTitle: 'Log In - {0}',
       signInNoticeTitle: 'Note about Federated Login options sign-in',
       signInNoticeBodyPrefix:
         'Federated Login options are available only to the existing accounts that previously authenticated with these methods. New sign-ups via these options are not supported. Please use your Harvard Login or Username/Email to ',

@@ -1,12 +1,18 @@
-import { renderHook } from '@testing-library/react'
+import { ReactNode } from 'react'
+import { renderHook, waitFor } from '@testing-library/react'
 import {
   useDocumentTitle,
   formatDocumentTitle,
+  getContainingCollectionName,
   DEFAULT_DOCUMENT_TITLE,
   setDefaultInstallationName,
   resetDefaultInstallationName,
   getDefaultInstallationName
 } from '@/shared/hooks/useDocumentTitle'
+import { RootCollectionProvider } from '@/shared/contexts/root-collection/RootCollectionProvider'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 
 describe('formatDocumentTitle', () => {
   beforeEach(() => {
@@ -110,5 +116,66 @@ describe('useDocumentTitle', () => {
     renderHook(() => useDocumentTitle(undefined))
 
     expect(document.title).to.equal('Existing Title')
+  })
+
+  it('does nothing when title is undefined even if parentTitle or useRootFallback is passed', () => {
+    document.title = '404 Not Found - Demo Dataverse'
+
+    renderHook(() =>
+      useDocumentTitle(undefined, { parentTitle: 'Research Data', useRootFallback: true })
+    )
+
+    expect(document.title).to.equal('404 Not Found - Demo Dataverse')
+  })
+
+  it('updates fallback title once RootCollectionProvider resolves the root collection name', async () => {
+    let resolveRoot: ((value: ReturnType<typeof CollectionMother.create>) => void) | undefined
+    const collectionRepository = {
+      getById: () =>
+        new Promise((resolve) => {
+          resolveRoot = resolve
+        })
+    } as unknown as CollectionRepository
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <RootCollectionProvider collectionRepository={collectionRepository}>
+        {children}
+      </RootCollectionProvider>
+    )
+
+    renderHook(() => useDocumentTitle('Account', { useRootFallback: true }), { wrapper })
+
+    expect(document.title).to.equal('Account - Dataverse')
+
+    resolveRoot?.(CollectionMother.create({ name: 'Demo Dataverse' }))
+
+    await waitFor(() => {
+      expect(document.title).to.equal('Account - Demo Dataverse')
+    })
+  })
+})
+
+describe('getContainingCollectionName', () => {
+  it('returns the closest collection ancestor when hierarchy includes a subcollection', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const dataset = UpwardHierarchyNodeMother.createDataset({
+      name: 'Replication Data',
+      parent: subCollection
+    })
+    const file = UpwardHierarchyNodeMother.createFile({
+      name: 'data.tab',
+      parent: dataset
+    })
+
+    expect(getContainingCollectionName(file)).to.equal('Research Data')
+    expect(getContainingCollectionName(dataset)).to.equal('Research Data')
+  })
+
+  it('returns undefined when hierarchy is undefined', () => {
+    expect(getContainingCollectionName(undefined)).to.equal(undefined)
   })
 })

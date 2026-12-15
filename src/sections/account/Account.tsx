@@ -7,11 +7,8 @@ import { NotificationRepository } from '@/notifications/domain/repositories/Noti
 import { ApiTokenSection } from './api-token-section/ApiTokenSection'
 import { AccountInfoSection } from './account-info-section/AccountInfoSection'
 import { useLoading } from '../../shared/contexts/loading/LoadingContext'
-import {
-  useDocumentTitle,
-  getDefaultInstallationName,
-  setDefaultInstallationName
-} from '../../shared/hooks/useDocumentTitle'
+import { useDocumentTitle, setDefaultInstallationName } from '../../shared/hooks/useDocumentTitle'
+import { useRootCollection } from '@/shared/contexts/root-collection/RootCollectionProvider'
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { useCollection } from '../collection/useCollection'
 import { MyDataItemsPanel } from '@/sections/account/my-data-section/MyDataItemsPanel'
@@ -36,16 +33,23 @@ export const Account = ({
   const [_, setSearchParams] = useSearchParams()
   const { setIsLoading } = useLoading()
   const { collectionRepository } = useCollectionRepositories()
-  const { collection } = useCollection(collectionRepository)
+  const { rootCollection, hasRootCollectionProvider } = useRootCollection()
+  const { collection: fallbackCollection } = useCollection(
+    collectionRepository,
+    undefined,
+    !hasRootCollectionProvider
+  )
+  const resolvedRootCollection = hasRootCollectionProvider ? rootCollection : fallbackCollection
 
   useEffect(() => {
-    if (collection?.name) {
-      setDefaultInstallationName(collection.name)
+    if (!hasRootCollectionProvider && resolvedRootCollection?.name) {
+      setDefaultInstallationName(resolvedRootCollection.name)
     }
-  }, [collection?.name])
+  }, [hasRootCollectionProvider, resolvedRootCollection?.name])
 
   useDocumentTitle(t('pageTitle'), {
-    parentTitle: collection?.name || getDefaultInstallationName()
+    parentTitle: resolvedRootCollection?.name,
+    useRootFallback: true
   })
 
   useEffect(() => setIsLoading(false), [setIsLoading])

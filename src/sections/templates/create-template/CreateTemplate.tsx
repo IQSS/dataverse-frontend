@@ -9,6 +9,7 @@ import { TemplateMetadataForm } from '@/sections/shared/form/TemplateMetadataFor
 import { BreadcrumbsGenerator } from '@/sections/shared/hierarchy/BreadcrumbsGenerator'
 import { useLoading } from '@/shared/contexts/loading/LoadingContext'
 import { CreateTemplateSkeleton } from './CreateTemplateSkeleton'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import styles from './CreateTemplate.module.scss'
 
 interface CreateTemplateProps {
@@ -30,6 +31,11 @@ export const CreateTemplate = ({
     collectionRepository,
     collectionId
   )
+  useDocumentTitle(t('createTemplate.pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
 
   const isLoadingData = isLoadingCollection
 

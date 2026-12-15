@@ -24,7 +24,7 @@ import useCheckPublishCompleted from './useCheckPublishCompleted'
 import useUpdateDatasetAlerts from './useUpdateDatasetAlerts'
 import {
   useDocumentTitle,
-  getDefaultInstallationName,
+  getContainingCollectionName,
   setDefaultInstallationName
 } from '../../shared/hooks/useDocumentTitle'
 import { QueryParamKey, Route } from '../Route.enum'
@@ -40,6 +40,9 @@ import { useDatasetRepositories } from '@/shared/contexts/repositories/Repositor
 import { DatasetReviews } from './dataset-reviews/DatasetReviews'
 import { AlertMessageKey } from '@/alert/domain/models/Alert'
 import { DatasetNotAuthorized } from './dataset-not-authorized/DatasetNotAuthorized'
+import { useSession } from '../session/SessionContext'
+import { DatasetCurationStatusContext } from './dataset-curation-status/DatasetCurationStatusContext'
+import { useLoadDatasetCurationStatus } from './dataset-curation-status/useLoadDatasetCurationStatus'
 
 interface DatasetProps {
   metadataBlockInfoRepository: MetadataBlockInfoRepository
@@ -69,6 +72,12 @@ export function Dataset({
   const [activeTab, setActiveTab] = useState<string>(tab)
   const termsTabRef = useRef<HTMLDivElement>(null)
   const { anonymizedView } = useAnonymized()
+  const { user } = useSession()
+  const curationStatus = useLoadDatasetCurationStatus({
+    datasetRepository,
+    dataset,
+    isAuthenticated: user !== null
+  })
   useUpdateDatasetAlerts({
     dataset,
     publishInProgress
@@ -80,9 +89,16 @@ export function Dataset({
     }
   }, [rootCollectionName])
 
-  const parentCollectionName = dataset?.hierarchy.parent?.name
+  const isDatasetNotAuthorized =
+    isNotAuthorized ||
+    Boolean(dataset?.alerts.some((alert) => alert.messageKey === AlertMessageKey.NOT_AUTHORIZED))
+  const isViewingDataset = !isDatasetLoading && !isDatasetNotAuthorized && Boolean(dataset)
+  const parentCollectionName =
+    dataset?.hierarchy.parent?.name || getContainingCollectionName(dataset?.hierarchy)
   useDocumentTitle(dataset?.version.title, {
-    parentTitle: parentCollectionName || getDefaultInstallationName()
+    parentTitle: parentCollectionName,
+    useRootFallback: true,
+    enabled: isViewingDataset
   })
 
   useEffect(() => {
@@ -137,7 +153,7 @@ export function Dataset({
   const termsTabTitle = canUpdateDataset ? t('termsTabTitle') : t('termsTabTitleReadOnly')
 
   return (
-    <>
+    <DatasetCurationStatusContext.Provider value={curationStatus}>
       <NotImplementedModal show={isModalOpen} handleClose={hideModal} />
 
       <BreadcrumbsGenerator hierarchy={dataset.hierarchy} />
@@ -151,7 +167,10 @@ export function Dataset({
         </div>
         <header className={styles.header}>
           <h1>{dataset.version.title}</h1>
-          <DatasetLabels labels={dataset.version.labels} />
+          <DatasetLabels
+            labels={dataset.version.labels}
+            curationStatusLabel={curationStatus.currentStatus?.label}
+          />
         </header>
         <div className={styles.container}>
           <Row>
@@ -254,6 +273,6 @@ export function Dataset({
           <SeparationLine />
         </div>
       </article>
-    </>
+    </DatasetCurationStatusContext.Provider>
   )
 }

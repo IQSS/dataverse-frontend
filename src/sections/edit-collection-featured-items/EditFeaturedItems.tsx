@@ -12,6 +12,7 @@ import { FeaturedItemsFormHelper } from './featured-items-form/FeaturedItemsForm
 import { FeaturedItemsFormData } from './types'
 import { AppLoader } from '../shared/layout/app-loader/AppLoader'
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface EditFeaturedItemsProps {
   collectionIdFromParams: string | undefined
@@ -22,6 +23,11 @@ export const EditFeaturedItems = ({ collectionIdFromParams }: EditFeaturedItemsP
   const { t } = useTranslation('editFeaturedItems')
   const { setIsLoading } = useLoading()
   const { collection, isLoading } = useCollection(collectionRepository, collectionIdFromParams)
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(collection)
+  })
   const {
     featuredItems,
     isLoading: isLoadingFeaturedItems,

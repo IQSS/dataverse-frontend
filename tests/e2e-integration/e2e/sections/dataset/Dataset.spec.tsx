@@ -1222,12 +1222,24 @@ describe('Dataset', () => {
 
           cy.get('table > thead > tr > th > input[type=checkbox]').click()
 
+          cy.intercept({
+            method: 'GET',
+            pathname: '**/access/datafiles/*',
+            query: { format: 'original', gbrecs: 'true' }
+          }).as('selectedFilesArchive')
+
           cy.get('#download-files').should('exist').click({ force: true })
 
           cy.findByText('Original Format').should('exist').click()
+          // Refresh only after the signed archive transfer completes, not just the URL request.
+          cy.wait('@selectedFilesArchive').then(({ response }) => {
+            expect(response?.statusCode).to.equal(200)
+            expect(response?.headers['content-type']).to.match(/^application\/zip\b/i)
+            expect(response?.headers['content-disposition']).to.match(/^attachment\b/i)
+          })
           cy.reload()
 
-          cy.findAllByText('1 Downloads').should('exist')
+          cy.findAllByText('1 Downloads').should('have.length', 3)
         })
     })
   })

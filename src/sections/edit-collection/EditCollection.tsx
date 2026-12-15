@@ -15,6 +15,7 @@ import { RequiredFieldText } from '../shared/form/RequiredFieldText/RequiredFiel
 import { EditCreateCollectionForm } from '../shared/form/EditCreateCollectionForm/EditCreateCollectionForm'
 import { EditCollectionSkeleton } from './EditCollectionSkeleton'
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface EditCollectionProps {
   collectionId: string
@@ -34,6 +35,11 @@ export const EditCollection = ({
     collectionRepository,
     collectionId
   )
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
 
   const {
     collectionUserPermissions,

@@ -1,5 +1,6 @@
 import { DatasetRepository } from '../../../../src/dataset/domain/repositories/DatasetRepository'
 import { DatasetMother, DatasetVersionMother } from '../../dataset/domain/models/DatasetMother'
+import { UpwardHierarchyNodeMother } from '../../shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 import { FileRepository } from '../../../../src/files/domain/repositories/FileRepository'
 import { Dataset as DatasetModel } from '../../../../src/dataset/domain/models/Dataset'
 import { ReactNode } from 'react'
@@ -263,6 +264,22 @@ describe('UploadDatasetFiles', () => {
   //   cy.findByTestId('Data').click()
   //   cy.findByTestId('Data').click()
   //   cy.findByTestId('Hello, World 3!').click()
-  //   cy.findByTitle('Save Changes').click()
-  // })
+  it('sets document.title to the dataset version title and immediate parent subcollection', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const testDataset = DatasetMother.create({
+      version: DatasetVersionMother.create({ title: 'Replication Data' }),
+      hierarchy: UpwardHierarchyNodeMother.createDataset({
+        name: 'Replication Data',
+        parent: subCollection
+      })
+    })
+
+    mountWithDataset(<UploadDatasetFiles fileRepository={fileRepository} />, testDataset)
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
+  })
 })

@@ -11,6 +11,7 @@ import { ContactMockRepository } from '@/stories/shared-mock-repositories/contac
 import { DatasetVersionMother } from '@tests/component/dataset/domain/models/DatasetMother'
 import { WithRepositories } from '@tests/component/WithRepositories'
 import { FileMetadataMother } from '@tests/component/files/domain/models/FileMetadataMother'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 
 const fileRepository: FileRepository = {} as FileRepository
 
@@ -289,5 +290,35 @@ describe('File', () => {
       cy.findByRole('tab', { name: 'Preview' }).should('not.exist')
       cy.findByRole('tab', { name: 'Query' }).should('not.exist')
     })
+  })
+
+  it('sets document.title to filename and containing collection ancestor', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const datasetNode = UpwardHierarchyNodeMother.createDataset({
+      name: 'Replication Data',
+      parent: subCollection
+    })
+    const testFile = FileMother.createRealistic({
+      name: 'data.tab',
+      hierarchy: UpwardHierarchyNodeMother.createFile({ name: 'data.tab', parent: datasetNode })
+    })
+    fileRepository.getById = cy.stub().resolves(testFile)
+
+    cy.customMount(
+      <WithRepositories datasetRepository={new DatasetMockRepository()}>
+        <File
+          repository={fileRepository}
+          id={19}
+          dataverseInfoRepository={new DataverseInfoMockRepository()}
+          contactRepository={new ContactMockRepository()}
+        />
+      </WithRepositories>
+    )
+
+    cy.document().its('title').should('eq', 'data.tab - Research Data')
   })
 })

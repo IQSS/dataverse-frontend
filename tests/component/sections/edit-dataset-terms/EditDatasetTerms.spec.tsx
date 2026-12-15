@@ -16,6 +16,8 @@ import {
   DatasetMother,
   DatasetVersionMother
 } from '@tests/component/dataset/domain/models/DatasetMother'
+import { DatasetPublishingStatus } from '@/dataset/domain/models/Dataset'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 import {
   TermsOfUseMother,
   TermsOfAccessMother
@@ -1189,5 +1191,38 @@ describe('EditDatasetTerms Mobile View', () => {
 
     cy.findByText('Dataset Terms').should('exist')
     cy.findByText('Restricted Files + Terms of Access').should('exist')
+  })
+
+  it('sets document.title to loaded draft version title and immediate parent subcollection', () => {
+    licenseRepository.getAvailableStandardLicenses = cy.stub().resolves(mockLicenses)
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const draftDataset = DatasetMother.create({
+      license: mockLicenses[0],
+      termsOfUse: TermsOfUseMother.withoutCustomTerms(),
+      version: DatasetVersionMother.create({
+        title: 'Replication Data',
+        publishingStatus: DatasetPublishingStatus.DRAFT
+      }),
+      hierarchy: UpwardHierarchyNodeMother.createDataset({
+        name: 'Replication Data',
+        parent: subCollection
+      })
+    })
+
+    cy.customMount(
+      withProviders(
+        <EditDatasetTerms
+          defaultActiveTabKey={EditDatasetTermsHelper.EDIT_DATASET_TERMS_TABS_KEYS.datasetTerms}
+          licenseRepository={licenseRepository}
+        />,
+        draftDataset
+      )
+    )
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
   })
 })

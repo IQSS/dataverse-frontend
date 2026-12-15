@@ -7,6 +7,8 @@ import { AdvancedSearchHelper } from '@/sections/advanced-search/AdvancedSearchH
 import { WithRepositories } from '@tests/component/WithRepositories'
 import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
 import { MetadataBlockInfoMother } from '@tests/component/metadata-block-info/domain/models/MetadataBlockInfoMother'
+import { RootCollectionProvider } from '@/shared/contexts/root-collection/RootCollectionProvider'
+import { resetDefaultInstallationName } from '@/shared/hooks/useDocumentTitle'
 
 const collectionRepository = {} as CollectionRepository
 const metadataBlockInfoRepository = {} as MetadataBlockInfoRepository
@@ -216,5 +218,49 @@ describe('AdvancedSearch', () => {
     cy.findByTestId('advanced-search-metadata-block-empty-searchable-fields-block').should(
       'not.exist'
     )
+  })
+
+  it('sets document.title using the subcollection name', () => {
+    const subCollection = CollectionMother.create({ id: 'research-data', name: 'Research Data' })
+    collectionRepository.getById = cy.stub().resolves(subCollection)
+
+    cy.customMount(
+      <WithRepositories collectionRepository={collectionRepository}>
+        <AdvancedSearch
+          collectionId={subCollection.id}
+          metadataBlockInfoRepository={metadataBlockInfoRepository}
+        />
+      </WithRepositories>
+    )
+
+    cy.document().its('title').should('eq', 'Advanced Search - Research Data')
+  })
+
+  it('keeps 404 title in the selected language when collection is missing', () => {
+    resetDefaultInstallationName()
+    const getByIdStub = cy.stub()
+    getByIdStub.withArgs(undefined).resolves(CollectionMother.create({ name: 'Demo Dataverse' }))
+    getByIdStub.withArgs('missing-collection').resolves(undefined)
+    const rootAwareCollectionRepository = {
+      getById: getByIdStub
+    } as unknown as CollectionRepository
+
+    cy.customMount(
+      <WithRepositories collectionRepository={rootAwareCollectionRepository}>
+        <RootCollectionProvider collectionRepository={rootAwareCollectionRepository}>
+          <AdvancedSearch
+            collectionId="missing-collection"
+            metadataBlockInfoRepository={metadataBlockInfoRepository}
+          />
+        </RootCollectionProvider>
+      </WithRepositories>
+    )
+
+    cy.findByTestId('not-found-page').should('exist')
+    cy.document().its('title').should('eq', '404 Not Found - Demo Dataverse')
+
+    cy.setLanguage('es')
+    cy.document().its('title').should('eq', '404 No encontrado - Demo Dataverse')
+    cy.setLanguage('en')
   })
 })

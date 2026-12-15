@@ -54,6 +54,7 @@ function EditTemplateDispatcher() {
         templateId={templateId}
         templateRepository={templateRepository}
         licenseRepository={licenseRepository}
+        collectionRepository={collectionRepository}
       />
     )
   }

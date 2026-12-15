@@ -6,6 +6,8 @@ import { LoadingProvider } from '../../../../src/shared/contexts/loading/Loading
 import { FileMother } from '@tests/component/files/domain/models/FileMother'
 import { FilePermissionsMother } from '@tests/component/files/domain/models/FilePermissionsMother'
 import { FileMockRepository } from '@/stories/file/FileMockRepository'
+import { DatasetVersionMother } from '@tests/component/dataset/domain/models/DatasetMother'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 
 const fileRepository = new FileMockRepository()
 
@@ -75,5 +77,35 @@ describe('EditFileMetadata Component', () => {
     )
 
     cy.findByRole('alert').should('exist')
+  })
+
+  it('sets document.title to owning dataset version title and containing collection', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const datasetNode = UpwardHierarchyNodeMother.createDataset({
+      name: 'Replication Data',
+      parent: subCollection
+    })
+    const fileInSubCollection = FileMother.createRealistic({
+      name: 'data.tab',
+      datasetVersion: DatasetVersionMother.createRealistic({ title: 'Replication Data' }),
+      hierarchy: UpwardHierarchyNodeMother.createFile({ name: 'data.tab', parent: datasetNode })
+    })
+    cy.stub(fileRepository, 'getById').resolves(fileInSubCollection)
+
+    cy.customMount(
+      <LoadingProvider>
+        <EditFileMetadata
+          fileId={1}
+          fileRepository={fileRepository}
+          referrer={EditFileMetadataReferrer.FILE}
+        />
+      </LoadingProvider>
+    )
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
   })
 })

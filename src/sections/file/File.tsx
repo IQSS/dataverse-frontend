@@ -22,8 +22,7 @@ import { useExternalTools } from '@/shared/contexts/external-tools/ExternalTools
 import { FilePageHelper } from './FilePageHelper'
 import { FileEmbeddedExternalTool } from './file-embedded-external-tool/FileEmbeddedExternalTool'
 import { useScrollTop } from '@/shared/hooks/useScrollTop'
-import { useDocumentTitle, getDefaultInstallationName } from '../../shared/hooks/useDocumentTitle'
-import { DvObjectType } from '../../shared/hierarchy/domain/models/UpwardHierarchyNode'
+import { useDocumentTitle, getContainingCollectionName } from '../../shared/hooks/useDocumentTitle'
 import { DataverseInfoRepository } from '@/info/domain/repositories/DataverseInfoRepository'
 import { ContactRepository } from '@/contact/domain/repositories/ContactRepository'
 import { ContactButton } from '../shared/contact/ContactButton'
@@ -77,10 +76,11 @@ export function File({
     file?.datasetVersion.publishingStatus === DatasetPublishingStatus.DEACCESSIONED
 
   const containingCollectionName =
-    file?.hierarchy.parent?.parent?.name ??
-    file?.hierarchy.toArray().find((node) => node.type === DvObjectType.COLLECTION)?.name
+    file?.hierarchy.parent?.parent?.name || getContainingCollectionName(file?.hierarchy)
   useDocumentTitle(file?.name, {
-    parentTitle: containingCollectionName || getDefaultInstallationName()
+    parentTitle: containingCollectionName,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(file)
   })
 
   useEffect(() => {

@@ -4,6 +4,10 @@ import { CollectionMockRepository } from '@/stories/collection/CollectionMockRep
 import { RoleMockRepository } from '@/stories/account/RoleMockRepository'
 import { NotificationType } from '@/notifications/domain/models/Notification'
 import { WithRepositories } from '@tests/component/WithRepositories'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
+import { RootCollectionProvider } from '@/shared/contexts/root-collection/RootCollectionProvider'
+import { resetDefaultInstallationName } from '@/shared/hooks/useDocumentTitle'
 
 const mockRepository = {
   getAllNotificationsByUser: () =>
@@ -79,5 +83,26 @@ describe('Account', () => {
     )
 
     cy.findByRole('tab', { name: 'Account Information' }).click()
+  })
+
+  it('sets document.title to Account with the named root collection', () => {
+    resetDefaultInstallationName()
+    const collectionRepository = {
+      getById: cy.stub().resolves(CollectionMother.create({ name: 'Demo Dataverse' }))
+    } as unknown as CollectionRepository
+
+    cy.mountAuthenticated(
+      <WithRepositories collectionRepository={collectionRepository}>
+        <RootCollectionProvider collectionRepository={collectionRepository}>
+          <Account
+            defaultActiveTabKey={AccountHelper.ACCOUNT_PANEL_TABS_KEYS.myData}
+            roleRepository={new RoleMockRepository()}
+            notificationRepository={mockRepository}
+          />
+        </RootCollectionProvider>
+      </WithRepositories>
+    )
+
+    cy.document().its('title').should('eq', 'Account - Demo Dataverse')
   })
 })
