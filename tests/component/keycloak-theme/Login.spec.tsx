@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
+import type { TemplateProps } from 'keycloakify/login/TemplateProps'
 import Login from '@/keycloak-theme/login/pages/Login'
 import CustomTemplate from '@/keycloak-theme/login/Template'
-import { useI18n } from '@/keycloak-theme/login/i18n'
+import { type I18n, useI18n } from '@/keycloak-theme/login/i18n'
 import type { KcContext } from '@/keycloak-theme/login/KcContext'
 
 const createLoginKcContext = (
@@ -67,7 +69,30 @@ const createLoginKcContext = (
     }
   } as unknown as Extract<KcContext, { pageId: 'login.ftl' }>)
 
-function LoginHarness({ realmDisplayName }: { realmDisplayName?: string }) {
+// Keycloakify's Template.useInitialize reloads the window if Template is mounted more than once in the same spec.
+function TemplateTitleStub({
+  documentTitle,
+  kcContext,
+  i18n,
+  children
+}: TemplateProps<KcContext, I18n>) {
+  const { msgStr } = i18n
+
+  useEffect(() => {
+    document.title =
+      documentTitle ?? msgStr('loginTitle', kcContext.realm.displayName || kcContext.realm.name)
+  }, [documentTitle, kcContext.realm.displayName, kcContext.realm.name, msgStr])
+
+  return <div>{children}</div>
+}
+
+function LoginHarness({
+  realmDisplayName,
+  Template = CustomTemplate
+}: {
+  realmDisplayName?: string
+  Template?: typeof CustomTemplate
+}) {
   const kcContext = createLoginKcContext(realmDisplayName)
   const { i18n } = useI18n({ kcContext })
 
@@ -76,7 +101,7 @@ function LoginHarness({ realmDisplayName }: { realmDisplayName?: string }) {
       kcContext={kcContext}
       i18n={i18n}
       classes={{}}
-      Template={CustomTemplate}
+      Template={Template}
       doUseDefaultCss={false}
     />
   )
@@ -94,7 +119,7 @@ describe('Keycloak Login theme document title', () => {
       }
     }).as('getRootCollection')
 
-    cy.mount(<LoginHarness realmDisplayName="Realm Fallback Name" />)
+    cy.mount(<LoginHarness realmDisplayName="Realm Fallback Name" Template={CustomTemplate} />)
 
     cy.wait('@getRootCollection')
     cy.document().its('title').should('eq', 'Log In - Demo Dataverse')
@@ -106,7 +131,7 @@ describe('Keycloak Login theme document title', () => {
       body: {}
     }).as('getRootCollectionFailed')
 
-    cy.mount(<LoginHarness realmDisplayName="Demo Realm" />)
+    cy.mount(<LoginHarness realmDisplayName="Demo Realm" Template={TemplateTitleStub} />)
 
     cy.wait('@getRootCollectionFailed')
     cy.document().its('title').should('eq', 'Log In - Demo Realm')
