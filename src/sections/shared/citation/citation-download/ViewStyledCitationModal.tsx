@@ -4,7 +4,7 @@ import { FormattedCitation } from '@/dataset/domain/models/DatasetCitation'
 import { CopyToClipboardButton } from '@/sections/dataset/dataset-files/files-table/file-info/file-info-cell/file-info-data/copy-to-clipboard-button/CopyToClipboardButton'
 import { Alert, Button, Form, Modal, Spinner, Stack } from '@iqss/dataverse-design-system'
 import { useTranslation } from 'react-i18next'
-import { Utils } from '@/shared/helpers/Utils'
+import { htmlToPlainText } from '@/shared/helpers/htmlToPlainText'
 import styles from '../Citation.module.scss'
 import { buildCslStyleOptions, DEFAULT_CSL_STYLE_SLUG } from './csl/cslStyleOptions'
 import { useStyledCitation, StyledCitationSeed } from './csl/useStyledCitation'
@@ -42,7 +42,7 @@ export const ViewStyledCitationModal = ({
   } = useStyledCitation(cslJsonItem, selectedStyleSlug, defaultStyleCitationSeed)
   const isLoading = !citationFetchFailed && isFormattingCitation
   const error = citationFetchFailed || formatError
-  const plainTextCitation = citationHtml ? Utils.htmlToPlainText(citationHtml) : ''
+  const plainTextCitation = citationHtml ? htmlToPlainText(citationHtml) : ''
 
   return (
     <Modal show={show} onHide={handleClose} centered ariaLabel={modalTitle}>
