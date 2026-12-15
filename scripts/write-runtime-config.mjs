@@ -18,10 +18,13 @@ if (!baseConfig || typeof baseConfig !== 'object') {
 }
 
 const withOverride = (key, value) => (value ? { [key]: value } : {})
+const useOrigin = process.argv.includes('--use-origin')
 
 const runtimeConfig = {
   ...baseConfig,
-  ...withOverride('backendUrl', process.env.DATAVERSE_BACKEND_URL),
+  ...(useOrigin
+    ? { backendUrl: '' }
+    : withOverride('backendUrl', process.env.DATAVERSE_BACKEND_URL)),
   oidc: {
     ...baseConfig.oidc,
     ...withOverride('clientId', process.env.OIDC_CLIENT_ID),

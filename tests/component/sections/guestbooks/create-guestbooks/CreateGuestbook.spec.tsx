@@ -273,20 +273,24 @@ describe('CreateGuestbook', () => {
   it('associates labels and controlIds with custom question inputs for accessibility', () => {
     mountCreateGuestbook()
 
-    cy.get('label[for="custom-question-0-type"]').should('have.text', 'Question Type')
-    cy.get('select#custom-question-0-type').should('exist')
+    cy.findByRole('combobox', { name: 'Question Type' })
+      .should('have.id', 'custom-question-0-type')
+      .as('questionTypeSelect')
+    cy.findByRole('textbox', { name: 'Question Text' }).should('have.id', 'custom-question-0-text')
 
-    cy.get('label[for="custom-question-0-text"]').should('have.text', 'Question Text')
-    cy.get('input#custom-question-0-text').should('exist')
+    cy.get('@questionTypeSelect').select('options')
 
-    cy.get('select#custom-question-0-type').select('options')
+    cy.get('label[for="custom-question-0-option-0"]').should('contain.text', 'Response Options')
+    cy.findByRole('textbox', { name: 'Response Options 1' }).should(
+      'have.id',
+      'custom-question-0-option-0'
+    )
 
-    cy.get('label[for="custom-question-0-option-0"]').should('have.text', 'Response Options')
-    cy.get('input#custom-question-0-option-0').should('exist')
-
-    cy.findByLabelText('Add response option').click()
-    cy.get('input#custom-question-0-option-1').should('exist')
-    cy.findByLabelText('Response Options 2').should('exist')
+    cy.findByRole('button', { name: 'Add response option' }).click()
+    cy.findByRole('textbox', { name: 'Response Options 2' }).should(
+      'have.id',
+      'custom-question-0-option-1'
+    )
   })
 })
 
