@@ -14,6 +14,7 @@ import { NotFoundPage } from '../not-found-page/NotFoundPage'
 import { CreateCollectionSkeleton } from './CreateCollectionSkeleton'
 import { EditCreateCollectionForm } from '../shared/form/EditCreateCollectionForm/EditCreateCollectionForm'
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface CreateCollectionProps {
   parentCollectionId: string
@@ -33,6 +34,11 @@ export function CreateCollection({
     collectionRepository,
     parentCollectionId
   )
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
 
   const {
     collectionUserPermissions,

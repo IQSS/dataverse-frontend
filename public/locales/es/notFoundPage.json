@@ -1,4 +1,5 @@
 {
+  "pageTitle": "404 No encontrado",
   "statusNumberNotFound": "404",
   "message": "No podemos encontrar el <1>{{type}}</1> que estás buscando.\nLamentamos las molestias.",
   "backToHomepage": "Volver a la página principal de {{brandName}}"

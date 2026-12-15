@@ -1,7 +1,8 @@
 import { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { DatasetRepository } from '../../../../src/dataset/domain/repositories/DatasetRepository'
-import { DatasetMother } from '../../dataset/domain/models/DatasetMother'
+import { DatasetMother, DatasetVersionMother } from '../../dataset/domain/models/DatasetMother'
+import { UpwardHierarchyNodeMother } from '../../shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 import { LoadingProvider } from '../../../../src/shared/contexts/loading/LoadingProvider'
 import { Dataset as DatasetModel } from '../../../../src/dataset/domain/models/Dataset'
 import { DatasetProvider } from '../../../../src/sections/dataset/DatasetProvider'
@@ -135,5 +136,27 @@ describe('EditDatasetMetadata', () => {
       'have.text',
       `/datasets?persistentId=${encodeURIComponent(dataset.persistentId)}&version=1.0`
     )
+  })
+
+  it('sets document.title to the dataset version title and immediate parent subcollection', () => {
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const subCollectionDataset = DatasetMother.createRealistic({
+      version: DatasetVersionMother.createRealistic({ title: 'Replication Data' }),
+      hierarchy: UpwardHierarchyNodeMother.createDataset({
+        name: 'Replication Data',
+        parent: subCollection
+      })
+    })
+
+    mountWithDataset(
+      <EditDatasetMetadata metadataBlockInfoRepository={metadataBlockInfoRepository} />,
+      subCollectionDataset
+    )
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
   })
 })

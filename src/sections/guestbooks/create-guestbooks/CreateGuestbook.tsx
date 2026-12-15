@@ -14,6 +14,7 @@ import { useGuestbookRepositories } from '@/shared/contexts/repositories/Reposit
 import { GuestbookSkeleton } from '../GuestbookSkeleton'
 import { GuestbookForm } from '../guestbook-form/GuestbookForm'
 import { useCreateGuestbook } from './useCreateGuestbook'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface CreateGuestbookProps {
   collectionId: string
@@ -31,6 +32,11 @@ export const CreateGuestbook = ({ collectionId, collectionRepository }: CreateGu
   const { guestbookRepository } = useGuestbookRepositories()
   const { setIsLoading } = useLoading()
   const { collection, isLoading } = useCollection(collectionRepository, collectionId)
+  useDocumentTitle(t('create.title'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(collection)
+  })
   const guestbookToCopy = (location.state as CreateGuestbookLocationState | null)?.guestbookToCopy
   const guestbooksGuideUrl =
     'https://guides.dataverse.org/en/latest/user/dataverse-management.html#dataset-guestbooks'

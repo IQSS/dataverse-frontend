@@ -5,6 +5,7 @@ import { useErrorLogger } from './useErrorLogger'
 import { ExclamationCircle } from 'react-bootstrap-icons'
 import { useTheme } from '@iqss/dataverse-design-system'
 import { Route } from '../Route.enum'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 import cn from 'classnames'
 
 interface AppLoaderProps {
@@ -13,6 +14,7 @@ interface AppLoaderProps {
 
 export function ErrorPage({ fullViewport = false }: AppLoaderProps) {
   const { t } = useTranslation('errorPage')
+  useDocumentTitle(t('pageTitle'), { useRootFallback: true })
   const error = useRouteError()
   useErrorLogger(error)
   const theme = useTheme()

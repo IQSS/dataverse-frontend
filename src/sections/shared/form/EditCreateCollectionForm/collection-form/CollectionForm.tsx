@@ -61,7 +61,8 @@ export const CollectionForm = ({
     collectionRepository,
     onSubmittedCollectionError,
     form.formState.dirtyFields,
-    canSelectStorageDriver
+    canSelectStorageDriver,
+    isEditingRootCollection
   )
 
   function onSubmittedCollectionError() {

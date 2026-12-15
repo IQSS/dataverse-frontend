@@ -4,6 +4,7 @@ import { Router } from './router'
 import { Route } from './sections/Route.enum'
 import { requireAppConfig } from './config'
 import { ExternalToolsProvider } from './shared/contexts/external-tools/ExternalToolsProvider'
+import { RootCollectionProvider } from './shared/contexts/root-collection/RootCollectionProvider'
 import { ExternalToolsJSDataverseRepository } from './externalTools/infrastructure/repositories/ExternalToolsJSDataverseRepository'
 import { RepositoriesProvider } from './shared/contexts/repositories/RepositoriesProvider'
 import { CollectionJSDataverseRepository } from './collection/infrastructure/repositories/CollectionJSDataverseRepository'
@@ -51,9 +52,11 @@ function App() {
           fileRepository={fileRepository}
           guestbookRepository={guestbookRepository}
           userRepository={userRepository}>
-          <ExternalToolsProvider>
-            <Router />
-          </ExternalToolsProvider>
+          <RootCollectionProvider collectionRepository={collectionRepository}>
+            <ExternalToolsProvider>
+              <Router />
+            </ExternalToolsProvider>
+          </RootCollectionProvider>
         </RepositoriesProvider>
       </AuthProvider>
       <ToastContainer position="top-right" autoClose={5000} pauseOnHover />

@@ -8,6 +8,7 @@ import { useLoading } from '../../shared/contexts/loading/LoadingContext'
 import { FeaturedItemView } from './featured-item-view/FeaturedItemView'
 import { useCollection } from '../collection/useCollection'
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface FeaturedItemProps {
   parentCollectionIdFromParams: string
@@ -32,6 +33,19 @@ export const FeaturedItem = ({
     collectionRepository,
     parentCollectionIdFromParams
   )
+  const featuredItemFoundById = featuredItems?.find(
+    (featuredItem) => featuredItem.id === Number(featuredItemId)
+  )
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled:
+      !isLoadingFeaturedItems &&
+      !isLoadingCollection &&
+      !error &&
+      Boolean(featuredItemFoundById) &&
+      Boolean(collection)
+  })
 
   useEffect(() => {
     if (!isLoadingFeaturedItems && !isLoadingCollection) {
@@ -42,10 +56,6 @@ export const FeaturedItem = ({
   if (isLoadingFeaturedItems || isLoadingCollection) {
     return <AppLoader />
   }
-
-  const featuredItemFoundById = featuredItems?.find(
-    (featuredItem) => featuredItem.id === Number(featuredItemId)
-  )
 
   if (error || !featuredItems || !featuredItemFoundById || !collection) {
     return (

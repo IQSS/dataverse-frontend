@@ -9,6 +9,7 @@ import { BreadcrumbsGenerator } from '../shared/hierarchy/BreadcrumbsGenerator'
 import { AppLoader } from '../shared/layout/app-loader/AppLoader'
 import { NotFoundPage } from '../not-found-page/NotFoundPage'
 import { FileUploader, OperationType } from '../shared/file-uploader/FileUploader'
+import { useDocumentTitle, getContainingCollectionName } from '@/shared/hooks/useDocumentTitle'
 import styles from './ReplaceFile.module.scss'
 
 interface ReplaceFileProps {
@@ -41,6 +42,13 @@ export const ReplaceFile = ({
     fileIdFromParams,
     datasetVersionFromParams
   )
+  const containingCollectionName =
+    file?.hierarchy.parent?.parent?.name || getContainingCollectionName(file?.hierarchy)
+  useDocumentTitle(file?.datasetVersion.title, {
+    parentTitle: containingCollectionName,
+    useRootFallback: true,
+    enabled: !isLoadingFile && Boolean(file)
+  })
 
   useEffect(() => {
     if (!isLoadingFile) {

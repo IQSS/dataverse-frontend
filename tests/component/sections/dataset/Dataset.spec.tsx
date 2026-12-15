@@ -40,6 +40,11 @@ import {
   DatasetPublishingStatus,
   DatasetVersionNumber
 } from '@/dataset/domain/models/Dataset'
+import { Link, useSearchParams } from 'react-router-dom'
+import { RootCollectionProvider } from '@/shared/contexts/root-collection/RootCollectionProvider'
+import { resetDefaultInstallationName } from '@/shared/hooks/useDocumentTitle'
+import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
+import { UpwardHierarchyNodeMother } from '@tests/component/shared/hierarchy/domain/models/UpwardHierarchyNodeMother'
 
 const setAnonymizedView = () => {}
 const fileRepository: FileRepository = {} as FileRepository
@@ -843,5 +848,79 @@ describe('Dataset', () => {
     cy.findByRole('tab', { name: 'Metadata' }).should('exist')
     cy.findByRole('tab', { name: 'Terms' }).should('exist')
     cy.findByRole('tab', { name: 'Versions' }).should('exist')
+  })
+
+  it('sets document.title to dataset version title and immediate subcollection and hands title to 404 on same-route transition without persistentId', () => {
+    resetDefaultInstallationName()
+    const root = UpwardHierarchyNodeMother.createCollection({ name: 'Demo Dataverse' })
+    const subCollection = UpwardHierarchyNodeMother.createSubCollection({
+      name: 'Research Data',
+      parent: root
+    })
+    const subCollectionDataset = DatasetMother.create({
+      persistentId: 'doi:10.5072/FK2/SUB123',
+      version: DatasetVersionMother.create({ title: 'Replication Data' }),
+      hierarchy: UpwardHierarchyNodeMother.createDataset({
+        name: 'Replication Data',
+        parent: subCollection
+      })
+    })
+
+    collectionRepository.getById = cy
+      .stub()
+      .resolves(CollectionMother.create({ name: 'Demo Dataverse' }))
+    datasetRepository.getByPersistentId = cy.stub().resolves(subCollectionDataset)
+    datasetRepository.getDatasetVersionsSummaries = cy
+      .stub()
+      .resolves({ summaries: [], totalCount: 0 })
+    fileRepository.getAllByDatasetPersistentIdWithCount = cy.stub().resolves(testFiles)
+    fileRepository.getFilesCountInfoByDatasetPersistentId = cy
+      .stub()
+      .resolves(FilesCountInfoMother.create())
+    fileRepository.getFilesTotalDownloadSizeByDatasetPersistentId = cy.stub().resolves(0)
+    metadataBlockInfoRepository.getByCollectionId = cy.stub().resolves([])
+    dataverseInfoRepository.getMaxEmbargoDurationInMonths = cy.stub().resolves(12)
+
+    const DatasetRouteHarness = () => {
+      const [params] = useSearchParams()
+      const persistentId = params.get('persistentId') ?? undefined
+      return (
+        <>
+          <Link to="/datasets">Clear PID</Link>
+          <DatasetProvider repository={datasetRepository} searchParams={{ persistentId }}>
+            <Dataset
+              metadataBlockInfoRepository={metadataBlockInfoRepository}
+              contactRepository={contactRepository}
+              dataverseInfoRepository={dataverseInfoRepository}
+            />
+          </DatasetProvider>
+        </>
+      )
+    }
+
+    cy.customMount(
+      <WithRepositories
+        datasetRepository={datasetRepository}
+        fileRepository={fileRepository}
+        collectionRepository={collectionRepository}>
+        <RootCollectionProvider collectionRepository={collectionRepository}>
+          <LoadingProvider>
+            <AlertProvider>
+              <AnonymizedContext.Provider value={{ anonymizedView: false, setAnonymizedView }}>
+                <DatasetRouteHarness />
+              </AnonymizedContext.Provider>
+            </AlertProvider>
+          </LoadingProvider>
+        </RootCollectionProvider>
+      </WithRepositories>,
+      ['/datasets?persistentId=doi%3A10.5072%2FFK2%2FSUB123']
+    )
+
+    cy.document().its('title').should('eq', 'Replication Data - Research Data')
+
+    cy.findByRole('link', { name: 'Clear PID' }).click()
+
+    cy.findByTestId('not-found-page').should('exist')
+    cy.document().its('title').should('eq', '404 Not Found - Demo Dataverse')
   })
 })

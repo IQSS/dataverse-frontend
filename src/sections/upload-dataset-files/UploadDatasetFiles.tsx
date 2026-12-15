@@ -8,6 +8,7 @@ import { NotFoundPage } from '../not-found-page/NotFoundPage'
 import { BreadcrumbsGenerator } from '../shared/hierarchy/BreadcrumbsGenerator'
 import { FileUploader, OperationType } from '../shared/file-uploader/FileUploader'
 import { AppLoader } from '../shared/layout/app-loader/AppLoader'
+import { useDocumentTitle, getContainingCollectionName } from '@/shared/hooks/useDocumentTitle'
 import styles from './UploadDatasetFiles.module.scss'
 
 interface UploadDatasetFilesProps {
@@ -19,6 +20,13 @@ export const UploadDatasetFiles = ({ fileRepository: fileRepository }: UploadDat
   const { dataset, isLoading: isLoadingDataset } = useDataset()
   const { t } = useTranslation('uploadDatasetFiles')
   const { t: tFiles } = useTranslation('files')
+  const parentCollectionName =
+    dataset?.hierarchy.parent?.name || getContainingCollectionName(dataset?.hierarchy)
+  useDocumentTitle(dataset?.version.title, {
+    parentTitle: parentCollectionName,
+    useRootFallback: true,
+    enabled: !isLoadingDataset && Boolean(dataset)
+  })
 
   useEffect(() => {
     setIsLoading(isLoadingDataset)

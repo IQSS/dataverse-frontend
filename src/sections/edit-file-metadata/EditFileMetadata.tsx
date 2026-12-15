@@ -12,6 +12,7 @@ import {
 } from '@/sections/edit-file-metadata/EditFilesList'
 import { useLoading } from '../../shared/contexts/loading/LoadingContext'
 import { useFile } from '@/sections/file/useFile'
+import { useDocumentTitle, getContainingCollectionName } from '@/shared/hooks/useDocumentTitle'
 import styles from './EditFileMetadata.module.scss'
 
 interface EditFileMetadataProps {
@@ -31,6 +32,13 @@ export const EditFileMetadata = ({ fileId, fileRepository, referrer }: EditFileM
   const { t: tFiles, i18n } = useTranslation('files')
   const { setIsLoading } = useLoading()
   const { file, isLoading } = useFile(fileRepository, fileId)
+  const containingCollectionName =
+    file?.hierarchy.parent?.parent?.name || getContainingCollectionName(file?.hierarchy)
+  useDocumentTitle(file?.datasetVersion.title, {
+    parentTitle: containingCollectionName,
+    useRootFallback: true,
+    enabled: !isLoading && Boolean(file)
+  })
 
   useEffect(() => {
     setIsLoading(isLoading)

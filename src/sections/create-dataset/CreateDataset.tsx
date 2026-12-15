@@ -20,6 +20,7 @@ import { TemplateRepository } from '@/templates/domain/repositories/TemplateRepo
 import { useCollectionRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
 import { DatasetType } from '@/dataset/domain/models/DatasetType'
 import { DatasetTypeSelect } from './dataset-type-select/DatasetTypeSelect'
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle'
 
 interface CreateDatasetProps {
   templateRepository: TemplateRepository
@@ -43,6 +44,11 @@ export function CreateDataset({
     collectionRepository,
     collectionId
   )
+  useDocumentTitle(t('pageTitle'), {
+    parentTitle: collection?.name,
+    useRootFallback: true,
+    enabled: !isLoadingCollection && Boolean(collection)
+  })
 
   const datasetTypes = useMemo(
     () => collection?.allowedDatasetTypes ?? [],

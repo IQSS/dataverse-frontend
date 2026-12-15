@@ -25,6 +25,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
+- Update browser tab title dynamically to reflect page context across collections, datasets, files, and utility pages. (#1047)
 - Dataset Versions: the "View Differences" modal now shows file tags and categories for added, removed, replaced, and changed files.
 - Wait for the completed multi-file ZIP response before refreshing download counts in the E2E test.
 - Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)

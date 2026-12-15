@@ -25,6 +25,7 @@ import { RouteWithParams } from '@/sections/Route.enum'
 import { JSDataverseWriteErrorHandler } from '@/shared/helpers/JSDataverseWriteErrorHandler'
 import { CollectionFormHelper } from '../CollectionFormHelper'
 import { needsUpdateStore } from '@/notifications/domain/hooks/needsUpdateStore'
+import { useRootCollection } from '@/shared/contexts/root-collection/RootCollectionProvider'
 
 export enum SubmissionStatus {
   NotSubmitted = 'NotSubmitted',
@@ -54,10 +55,12 @@ export function useSubmitCollection(
   collectionRepository: CollectionRepository,
   onSubmitErrorCallback: () => void,
   dirtyFields: CollectionFormDirtyFields,
-  canSelectStorageDriver: boolean
+  canSelectStorageDriver: boolean,
+  isEditingRootCollection = false
 ): UseSubmitCollectionReturnType {
   const navigate = useNavigate()
   const { t } = useTranslation('collection')
+  const { refreshRootCollection } = useRootCollection()
 
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>(
     SubmissionStatus.NotSubmitted
@@ -161,6 +164,9 @@ export function useSubmitCollection(
         .then(() => {
           setSubmitError(null)
           setSubmissionStatus(SubmissionStatus.SubmitComplete)
+          if (isEditingRootCollection) {
+            refreshRootCollection()
+          }
 
           toast.success(t('editedAlert'))
           navigate(RouteWithParams.COLLECTIONS(newOrUpdatedCollection.alias))
