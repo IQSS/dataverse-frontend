@@ -269,6 +269,29 @@ describe('CreateGuestbook', () => {
 
     cy.findByText(/Something went wrong creating the guestbook/i).should('exist')
   })
+
+  it('associates labels and controlIds with custom question inputs for accessibility', () => {
+    mountCreateGuestbook()
+
+    cy.findByRole('combobox', { name: 'Question Type' })
+      .should('have.id', 'custom-question-0-type')
+      .as('questionTypeSelect')
+    cy.findByRole('textbox', { name: 'Question Text' }).should('have.id', 'custom-question-0-text')
+
+    cy.get('@questionTypeSelect').select('options')
+
+    cy.get('label[for="custom-question-0-option-0"]').should('contain.text', 'Response Options')
+    cy.findByRole('textbox', { name: 'Response Options 1' }).should(
+      'have.id',
+      'custom-question-0-option-0'
+    )
+
+    cy.findByRole('button', { name: 'Add response option' }).click()
+    cy.findByRole('textbox', { name: 'Response Options 2' }).should(
+      'have.id',
+      'custom-question-0-option-1'
+    )
+  })
 })
 
 describe('CreateGuestbookButton', () => {

@@ -242,7 +242,11 @@ export const GuestbookForm = ({
           {customQuestions.map((question, questionIndex) => (
             <div key={question.draftId} className={styles['question-block']}>
               <Row className="g-3 align-items-end">
-                <Col sm={3}>
+                <Form.Group
+                  as={Col}
+                  sm={3}
+                  controlId={`custom-question-${questionIndex}-type`}
+                  className="mb-0">
                   <Form.Group.Label>
                     {t('create.fields.customQuestions.typeLabel')}
                   </Form.Group.Label>
@@ -264,8 +268,12 @@ export const GuestbookForm = ({
                       {t('create.fields.customQuestions.types.multipleChoice')}
                     </option>
                   </Form.Group.Select>
-                </Col>
-                <Col sm={7}>
+                </Form.Group>
+                <Form.Group
+                  as={Col}
+                  sm={7}
+                  controlId={`custom-question-${questionIndex}-text`}
+                  className="mb-0">
                   <Form.Group.Label>
                     {t('create.fields.customQuestions.questionText')}
                   </Form.Group.Label>
@@ -279,7 +287,7 @@ export const GuestbookForm = ({
                       }))
                     }
                   />
-                </Col>
+                </Form.Group>
                 <Col sm={2}>
                   <div className={styles['question-controls']}>
                     <Button
@@ -310,7 +318,7 @@ export const GuestbookForm = ({
                       <div />
                     </Col>
                     <Col sm={7}>
-                      <Form.Group.Label>
+                      <Form.Group.Label htmlFor={`custom-question-${questionIndex}-option-0`}>
                         {t('create.fields.customQuestions.responseOptions')}
                       </Form.Group.Label>
                     </Col>
@@ -322,10 +330,17 @@ export const GuestbookForm = ({
                       <Col sm={3}>
                         <div />
                       </Col>
-                      <Col sm={7}>
+                      <Form.Group
+                        as={Col}
+                        sm={7}
+                        controlId={`custom-question-${questionIndex}-option-${optionIndex}`}
+                        className="mb-0">
                         <Form.Group.Input
                           type="text"
                           value={responseOption.value}
+                          aria-label={`${t('create.fields.customQuestions.responseOptions')} ${
+                            optionIndex + 1
+                          }`}
                           onChange={(event) =>
                             updateQuestion(question.draftId, (current) => ({
                               ...current,
@@ -337,7 +352,7 @@ export const GuestbookForm = ({
                             }))
                           }
                         />
-                      </Col>
+                      </Form.Group>
                       <Col sm={2}>
                         <div className={styles['question-controls']}>
                           <Button
