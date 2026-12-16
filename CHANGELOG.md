@@ -16,7 +16,7 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ---
 
-## [v0.5.0]
+## [v0.5.0] -- 2026-12-16
 
 ### Added
 
