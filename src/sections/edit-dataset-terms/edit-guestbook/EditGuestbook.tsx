@@ -10,7 +10,10 @@ import { useRemoveDatasetGuestbook } from './useRemoveDatasetGuestbook'
 import { useDataset } from '../../dataset/DatasetContext'
 import { PreviewGuestbookModal } from '@/sections/guestbooks/preview-modal/PreviewGuestbookModal'
 import { buildDatasetTermsReturnUrl } from '../datasetTermsNavigation'
-import { useGuestbookRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import {
+  useCollectionRepositories,
+  useGuestbookRepositories
+} from '@/shared/contexts/repositories/RepositoriesProvider'
 import { QueryParamKey } from '@/sections/Route.enum'
 import styles from './EditGuestbook.module.scss'
 
@@ -21,6 +24,7 @@ interface EditGuestbookProps {
 
 export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookProps) {
   const { guestbookRepository } = useGuestbookRepositories()
+  const { collectionRepository } = useCollectionRepositories()
   const { t } = useTranslation('dataset')
   const { t: tShared } = useTranslation('shared')
   const [selectedGuestbookId, setSelectedGuestbookId] = useState<number | undefined>(undefined)
@@ -32,7 +36,6 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
   const collectionIdOrAlias = dataset?.parentCollectionNode?.id
   const collectionName = dataset?.parentCollectionNode?.name ?? ''
   const includeInheritedGuestbooks = Boolean(dataset?.parentCollectionNode?.parent)
-  //TODO: we should add includeInheritedGuestbooks boolean to dataset api response
 
   const navigateToDatasetView = useCallback(() => {
     if (!dataset) return
@@ -47,6 +50,7 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
   const { guestbooks, isLoadingGuestbooksByCollectionId, errorGetGuestbooksByCollectionId } =
     useGetGuestbooksByCollectionId({
       guestbookRepository,
+      collectionRepository,
       collectionIdOrAlias,
       includeInherited: includeInheritedGuestbooks
     })

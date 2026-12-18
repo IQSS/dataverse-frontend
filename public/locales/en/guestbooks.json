@@ -20,10 +20,13 @@
     "editGuestbook": "Something went wrong editing the guestbook. Try again later.",
     "getGuestbookResponses": "Something went wrong getting guestbook responses. Try again later.",
     "toggleEnabled": "Something went wrong updating the guestbook status. Try again later.",
+    "updateInheritance": "Failed to update guestbook inheritance. Your previous setting has been kept.",
+    "inheritanceUnavailable": "This Dataverse installation does not expose the guestbook inheritance setting.",
     "downloadResponses": "Something went wrong downloading guestbook responses. Try again later."
   },
   "alerts": {
     "statusUpdated": "The guestbook status has been updated.",
+    "inheritanceUpdated": "Guestbook inheritance updated.",
     "downloadStarted": "Your download has started.",
     "updated": "The guestbook has been updated."
   },

@@ -14,6 +14,7 @@ export class JSCollectionMapper {
   static toCollection(jsCollection: JSCollection): Collection {
     return {
       id: jsCollection.alias,
+      numericId: jsCollection.id,
       name: jsCollection.name,
       isReleased: jsCollection.isReleased,
       description: jsCollection.description,
@@ -28,6 +29,7 @@ export class JSCollectionMapper {
       contacts: jsCollection.contacts ?? [],
       isMetadataBlockRoot: jsCollection.isMetadataBlockRoot,
       isFacetRoot: jsCollection.isFacetRoot,
+      guestbookRoot: jsCollection.guestbookRoot,
       childCount: jsCollection.childCount,
       allowedDatasetTypes: (jsCollection as unknown as Record<string, unknown>)
         .allowedDatasetTypes as DatasetType[] | undefined

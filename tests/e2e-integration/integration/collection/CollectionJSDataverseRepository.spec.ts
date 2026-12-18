@@ -11,7 +11,7 @@ import { CollectionType } from '@/collection/domain/models/CollectionType'
 
 const collectionRepository = new CollectionJSDataverseRepository()
 
-const collectionExpected: Collection = {
+const collectionExpected: Omit<Collection, 'numericId'> = {
   id: 'new-collection',
   name: 'Scientific Research',
   description: 'We do all the science.',
@@ -40,6 +40,7 @@ const collectionExpected: Collection = {
   ],
   isMetadataBlockRoot: false,
   isFacetRoot: false,
+  guestbookRoot: false,
   childCount: 0,
   allowedDatasetTypes: undefined
 }
@@ -59,9 +60,24 @@ describe('Collection JSDataverse Repository', () => {
         throw new Error('Collection not found')
       }
 
-      expect(collection).to.deep.equal(collectionExpected)
+      const { numericId, ...collectionMetadata } = collection
+      expect(numericId).to.be.a('number').and.to.be.greaterThan(0)
+      expect(collectionMetadata).to.deep.equal(collectionExpected)
     })
   })
+
+  it('persists guestbook inheritance through partial updates without changing collection metadata', async () => {
+    const collectionResponse = await CollectionHelper.create(`test-inheritance-${Date.now()}`)
+    const originalCollection = await collectionRepository.getById(collectionResponse.id)
+
+    for (const guestbookRoot of [true, false]) {
+      await collectionRepository.edit(collectionResponse.id, { guestbookRoot })
+
+      const savedCollection = await collectionRepository.getById(collectionResponse.id)
+      expect(savedCollection).to.deep.equal({ ...originalCollection, guestbookRoot })
+    }
+  })
+
   it('publishes the collection', async () => {
     const timestamp = new Date().valueOf()
     const uniqueCollectionId = `test-publish-collection-${timestamp}`
