@@ -91,3 +91,13 @@ export type MetadataFieldInfo = Pick<
 
 export const METADATA_FIELD_DISPLAY_FORMAT_PLACEHOLDER = '#VALUE'
 export const METADATA_FIELD_DISPLAY_FORMAT_NAME_PLACEHOLDER = '#NAME'
+
+export const PUBLICATION_RELATION_TYPE_FIELD_NAME = 'publicationRelationType'
+export const PUBLICATION_RELATION_TYPE_VALUES = [
+  'IsCitedBy',
+  'Cites',
+  'IsSupplementTo',
+  'IsSupplementedBy',
+  'IsReferencedBy',
+  'References'
+] as const
