@@ -193,6 +193,58 @@ describe('EditGuestbook', () => {
     cy.wrap(guestbookRepository.getGuestbooksByCollectionId).should('not.have.been.called')
   })
 
+  it('offers local and parent guestbooks without crossing a parent inheritance boundary', () => {
+    const parentHierarchy = UpwardHierarchyNodeMother.createSubCollection({
+      id: 'parent-alias',
+      name: 'Parent',
+      parent: UpwardHierarchyNodeMother.createCollection({ id: 'root', name: 'Root' })
+    })
+    const childHierarchy = UpwardHierarchyNodeMother.createSubCollection({
+      id: 'child-alias',
+      name: 'Child',
+      parent: parentHierarchy
+    })
+    const childCollection = CollectionMother.create({
+      id: 'child-alias',
+      numericId: 17,
+      guestbookRoot: false,
+      hierarchy: childHierarchy
+    })
+    const parentCollection = CollectionMother.create({
+      id: 'parent-alias',
+      numericId: 18,
+      guestbookRoot: true,
+      hierarchy: parentHierarchy
+    })
+    collectionRepository.getById = cy
+      .stub()
+      .callsFake((id: string) =>
+        Promise.resolve(id === 'parent-alias' ? parentCollection : childCollection)
+      )
+    const localGuestbook = { ...mockGuestbooks[0], dataverseId: 17 }
+    const parentGuestbook = { ...mockGuestbooks[1], dataverseId: 18 }
+    const rootGuestbook = {
+      ...mockGuestbooks[1],
+      id: 9,
+      dataverseId: 1,
+      name: 'Root Guestbook'
+    }
+    ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>).resolves([
+      rootGuestbook,
+      parentGuestbook,
+      localGuestbook
+    ])
+    const dataset = DatasetMother.create({
+      hierarchy: UpwardHierarchyNodeMother.createDataset({ parent: childHierarchy })
+    })
+
+    cy.customMount(withProviders(<EditGuestbook />, dataset))
+
+    cy.findByLabelText('Data Request Guestbook').should('be.visible')
+    cy.findByLabelText('Secondary Guestbook').should('be.visible')
+    cy.findByLabelText('Root Guestbook').should('not.exist')
+  })
+
   it('enables Save Changes when selecting a different guestbook', () => {
     const dataset = DatasetMother.create({ guestbookId: mockGuestbooks[0].id })
 

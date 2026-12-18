@@ -14,6 +14,7 @@ export class JSCollectionMapper {
   static toCollection(jsCollection: JSCollection): Collection {
     return {
       id: jsCollection.alias,
+      numericId: jsCollection.id,
       name: jsCollection.name,
       isReleased: jsCollection.isReleased,
       description: jsCollection.description,

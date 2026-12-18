@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ReadError } from '@iqss/dataverse-client-javascript'
 import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { Collection } from '@/collection/domain/models/Collection'
 import { getCollectionById } from '@/collection/domain/useCases/getCollectionById'
 import { Guestbook } from '@/guestbooks/domain/models/Guestbook'
 import { GuestbookRepository } from '@/guestbooks/domain/repositories/GuestbookRepository'
@@ -46,11 +47,9 @@ export const useGetGuestbooksByCollectionId = ({
 
     try {
       let includeParentGuestbooks = includeInherited
+      let collection: Collection | undefined
       if (includeInherited && collectionRepository) {
-        const collection = await getCollectionById(
-          collectionRepository,
-          String(collectionIdOrAlias)
-        )
+        collection = await getCollectionById(collectionRepository, String(collectionIdOrAlias))
         includeParentGuestbooks = collection.guestbookRoot !== true
         if (requestId !== latestRequestId.current) {
           return
@@ -66,7 +65,33 @@ export const useGetGuestbooksByCollectionId = ({
       if (requestId !== latestRequestId.current) {
         return
       }
-      setGuestbooks(Array.isArray(fetchedGuestbooks) ? fetchedGuestbooks : [])
+      let availableGuestbooks = Array.isArray(fetchedGuestbooks) ? fetchedGuestbooks : []
+      if (
+        includeParentGuestbooks &&
+        collection?.guestbookRoot === false &&
+        collectionRepository &&
+        availableGuestbooks.some((guestbook) => guestbook.dataverseId !== collection.numericId)
+      ) {
+        let ancestor = collection.hierarchy.parent
+        if (ancestor?.parent) {
+          const allowedCollectionIds = new Set([collection.numericId])
+          while (ancestor?.parent) {
+            const ancestorCollection = await getCollectionById(collectionRepository, ancestor.id)
+            if (requestId !== latestRequestId.current) {
+              return
+            }
+            allowedCollectionIds.add(ancestorCollection.numericId)
+            if (ancestorCollection.guestbookRoot === true) {
+              availableGuestbooks = availableGuestbooks.filter((guestbook) =>
+                allowedCollectionIds.has(guestbook.dataverseId)
+              )
+              break
+            }
+            ancestor = ancestor.parent
+          }
+        }
+      }
+      setGuestbooks(availableGuestbooks)
     } catch (err) {
       if (requestId !== latestRequestId.current) {
         return

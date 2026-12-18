@@ -19,6 +19,13 @@ const sdkCollection: JSCollection = {
 }
 
 describe('JSCollectionMapper guestbook inheritance', () => {
+  it('keeps the numeric collection identifier separately from its routing alias', () => {
+    const collection = JSCollectionMapper.toCollection(sdkCollection)
+
+    expect(collection.id).to.equal('subcollection')
+    expect(collection.numericId).to.equal(17)
+  })
+
   it('preserves true when the SDK collection stops guestbook inheritance', () => {
     const collection = JSCollectionMapper.toCollection({ ...sdkCollection, guestbookRoot: true })
 

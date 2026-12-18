@@ -11,7 +11,7 @@ import { CollectionType } from '@/collection/domain/models/CollectionType'
 
 const collectionRepository = new CollectionJSDataverseRepository()
 
-const collectionExpected: Collection = {
+const collectionExpected: Omit<Collection, 'numericId'> = {
   id: 'new-collection',
   name: 'Scientific Research',
   description: 'We do all the science.',
@@ -60,7 +60,9 @@ describe('Collection JSDataverse Repository', () => {
         throw new Error('Collection not found')
       }
 
-      expect(collection).to.deep.equal(collectionExpected)
+      const { numericId, ...collectionMetadata } = collection
+      expect(numericId).to.be.a('number').and.to.be.greaterThan(0)
+      expect(collectionMetadata).to.deep.equal(collectionExpected)
     })
   })
 

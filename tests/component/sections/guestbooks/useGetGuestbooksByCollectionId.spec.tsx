@@ -1,5 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { ReadError } from '@iqss/dataverse-client-javascript'
+import { Collection } from '@/collection/domain/models/Collection'
+import { CollectionRepository } from '@/collection/domain/repositories/CollectionRepository'
+import { CollectionMother } from '@tests/component/collection/domain/models/CollectionMother'
+import {
+  DvObjectType,
+  UpwardHierarchyNode
+} from '@/shared/hierarchy/domain/models/UpwardHierarchyNode'
 import { Guestbook } from '@/guestbooks/domain/models/Guestbook'
 import { GuestbookRepository } from '@/guestbooks/domain/repositories/GuestbookRepository'
 import { useGetGuestbooksByCollectionId } from '@/sections/guestbooks/useGetGuestbooksByCollectionId'
@@ -25,6 +32,189 @@ describe('useGetGuestbooksByCollectionId', () => {
 
   beforeEach(() => {
     guestbookRepository = createGuestbookRepositoryStub()
+  })
+
+  const createHierarchy = (settings: (boolean | undefined)[]) => {
+    const collections = new Map<string, Collection>()
+    let parent: UpwardHierarchyNode | undefined
+    settings.forEach((guestbookRoot, index) => {
+      const id = `collection-${index + 1}`
+      const hierarchy = new UpwardHierarchyNode(
+        id,
+        DvObjectType.COLLECTION,
+        id,
+        undefined,
+        undefined,
+        true,
+        parent
+      )
+      collections.set(
+        id,
+        CollectionMother.create({
+          id,
+          numericId: index + 1,
+          guestbookRoot,
+          hierarchy
+        })
+      )
+      parent = hierarchy
+    })
+    const collectionRepository = {} as CollectionRepository
+    collectionRepository.getById = cy
+      .stub()
+      .callsFake((id: string) => Promise.resolve(collections.get(id)))
+    const guestbooks = settings.map((_, index) => ({
+      ...guestbook,
+      id: index + 10,
+      name: `Guestbook ${index + 1}`,
+      dataverseId: index + 1
+    }))
+    ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>).callsFake(
+      (id: string, _includeStats, includeInherited) =>
+        Promise.resolve(
+          includeInherited
+            ? guestbooks
+            : guestbooks.filter((book) => book.dataverseId === collections.get(id)?.numericId)
+        )
+    )
+    return {
+      collections,
+      collectionRepository,
+      guestbooks,
+      currentId: `collection-${settings.length}`
+    }
+  }
+
+  const inheritanceCases: {
+    description: string
+    settings: (boolean | undefined)[]
+    expectedOrigins: number[]
+  }[] = [
+    {
+      description: 'includes the stopping parent but not its ancestors',
+      settings: [true, true, false],
+      expectedOrigins: [2, 3]
+    },
+    {
+      description: 'keeps all ancestors when there is no intermediate boundary',
+      settings: [true, false, false],
+      expectedOrigins: [1, 2, 3]
+    },
+    {
+      description: 'stops at a more distant boundary through an inheriting parent',
+      settings: [true, true, false, false],
+      expectedOrigins: [2, 3, 4]
+    },
+    {
+      description: 'keeps the legacy inherited list when the setting is unavailable',
+      settings: [undefined, undefined, undefined],
+      expectedOrigins: [1, 2, 3]
+    },
+    {
+      description: 'keeps only local guestbooks when the current collection stops inheritance',
+      settings: [true, false, true],
+      expectedOrigins: [3]
+    }
+  ]
+
+  inheritanceCases.forEach(({ description, settings, expectedOrigins }) => {
+    it(description, async () => {
+      const { collectionRepository, guestbooks, currentId } = createHierarchy(settings)
+      const { result } = renderHook(() =>
+        useGetGuestbooksByCollectionId({
+          guestbookRepository,
+          collectionRepository,
+          collectionIdOrAlias: currentId,
+          includeInherited: true,
+          includeStats: true
+        })
+      )
+
+      await waitFor(() => {
+        expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+      })
+
+      expect(result.current.errorGetGuestbooksByCollectionId).to.equal(null)
+      expect(result.current.guestbooks).to.deep.equal(
+        guestbooks.filter((book) => expectedOrigins.includes(book.dataverseId))
+      )
+    })
+  })
+
+  it('does not display an unbounded list when reading an ancestor setting fails', async () => {
+    const { collectionRepository, currentId } = createHierarchy([true, true, false])
+    ;(collectionRepository.getById as Cypress.Agent<sinon.SinonStub>)
+      .withArgs('collection-2')
+      .rejects(new ReadError('[403] Forbidden'))
+    const { result } = renderHook(() =>
+      useGetGuestbooksByCollectionId({
+        guestbookRepository,
+        collectionRepository,
+        collectionIdOrAlias: currentId,
+        includeInherited: true
+      })
+    )
+
+    await waitFor(() => {
+      expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+    })
+
+    expect(result.current.guestbooks).to.deep.equal([])
+    expect(result.current.errorGetGuestbooksByCollectionId).to.equal(
+      'Something went wrong getting guestbooks by collection id. Try again later.'
+    )
+  })
+  ;['succeeds', 'fails'].forEach((outcome) => {
+    it(`ignores an old ancestor lookup that ${outcome} after switching collections`, async () => {
+      const { collectionRepository, collections, currentId } = createHierarchy([true, true, false])
+      const { promise, resolve, reject } = Promise.withResolvers<Collection>()
+      const oldParent = collections.get('collection-2') as Collection
+      ;(collectionRepository.getById as Cypress.Agent<sinon.SinonStub>)
+        .withArgs('collection-2')
+        .returns(promise)
+      const otherCollection = CollectionMother.create({
+        id: 'other',
+        numericId: 99,
+        guestbookRoot: true
+      })
+      const otherGuestbook = { ...guestbook, id: 99, dataverseId: 99, name: 'Other Guestbook' }
+      collections.set('other', otherCollection)
+      ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>)
+        .withArgs('other')
+        .resolves([otherGuestbook])
+      const { result, rerender } = renderHook(
+        ({ id }) =>
+          useGetGuestbooksByCollectionId({
+            guestbookRepository,
+            collectionRepository,
+            collectionIdOrAlias: id,
+            includeInherited: true
+          }),
+        { initialProps: { id: currentId } }
+      )
+
+      await waitFor(() => {
+        expect(collectionRepository.getById).to.have.been.calledWith('collection-2')
+      })
+      rerender({ id: 'other' })
+      await waitFor(() => {
+        expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+        expect(result.current.guestbooks).to.deep.equal([otherGuestbook])
+      })
+
+      await act(async () => {
+        if (outcome === 'succeeds') {
+          resolve(oldParent)
+        } else {
+          reject(new Error('old ancestor lookup failed'))
+        }
+        await promise.catch(() => undefined)
+      })
+
+      expect(result.current.guestbooks).to.deep.equal([otherGuestbook])
+      expect(result.current.errorGetGuestbooksByCollectionId).to.equal(null)
+      expect(result.current.isLoadingGuestbooksByCollectionId).to.equal(false)
+    })
   })
 
   it('returns guestbooks when request succeeds', async () => {

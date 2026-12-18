@@ -6,6 +6,7 @@ import { DatasetType } from '@/dataset/domain/models/DatasetType'
 
 export interface Collection {
   id: string
+  numericId: number
   name: string
   hierarchy: UpwardHierarchyNode
   isReleased: boolean

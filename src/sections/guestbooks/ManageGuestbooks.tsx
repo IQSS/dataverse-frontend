@@ -57,11 +57,12 @@ const CollectionGuestbooks = ({ collectionRepository, collectionId }: Guestbooks
 
   const { collection, isLoading } = useCollection(collectionRepository, collectionId)
   const guestbookRoot = savedGuestbookRoot ?? collection?.guestbookRoot
-  const includeGuestbooksFromParent = guestbookRoot === false
+  const includeGuestbooksFromParent = guestbookRoot !== true
   const isInheritanceAvailable = guestbookRoot !== undefined
   const { guestbooks, isLoadingGuestbooksByCollectionId, errorGetGuestbooksByCollectionId } =
     useGetGuestbooksByCollectionId({
       guestbookRepository,
+      collectionRepository,
       collectionIdOrAlias: collection?.id,
       includeStats: true,
       includeInherited: includeGuestbooksFromParent

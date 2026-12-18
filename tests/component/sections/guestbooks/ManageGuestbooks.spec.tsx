@@ -550,7 +550,7 @@ describe('ManageGuestbooks', () => {
     }
   )
 
-  it('explains that inheritance cannot be saved when the backend does not expose the setting', () => {
+  it('preserves inherited guestbooks but disables saving when the backend omits the setting', () => {
     collection.guestbookRoot = undefined
 
     mountComponent()
@@ -562,13 +562,63 @@ describe('ManageGuestbooks', () => {
         'This Dataverse installation does not expose the guestbook inheritance setting.'
       )
     cy.findByLabelText('Include Guestbooks from Root')
-      .should('be.disabled')
+      .should('be.checked')
+      .and('be.disabled')
       .then(($checkbox) => {
         $checkbox[0].click()
       })
     cy.findByText('Downloadable Guestbook').should('exist')
+    cy.findByText('Alpha Root Guestbook').should('exist')
     cy.get('@editCollection').should('not.have.been.called')
     cy.findByText('Guestbook inheritance updated.').should('not.exist')
+  })
+
+  it('stops inherited guestbooks at a parent that disables inheritance', () => {
+    const parentHierarchy = UpwardHierarchyNodeMother.createSubCollection({
+      id: 'parent-alias',
+      name: 'Parent',
+      parent: UpwardHierarchyNodeMother.createCollection({ id: 'root', name: 'Root' })
+    })
+    collection = CollectionMother.create({
+      id: '17',
+      numericId: 17,
+      guestbookRoot: false,
+      hierarchy: UpwardHierarchyNodeMother.createSubCollection({
+        id: '17',
+        name: 'SubCollection',
+        parent: parentHierarchy
+      })
+    })
+    const parentCollection = CollectionMother.create({
+      id: 'parent-alias',
+      numericId: 18,
+      guestbookRoot: true,
+      hierarchy: parentHierarchy
+    })
+    collectionRepository.getById = cy
+      .stub()
+      .callsFake((id: string) =>
+        Promise.resolve(id === 'parent-alias' ? parentCollection : { ...collection })
+      )
+    const parentGuestbook = {
+      ...rootGuestbook,
+      id: 21,
+      dataverseId: 18,
+      name: 'Parent Guestbook'
+    }
+    ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>).callsFake(
+      (_id, _includeStats, includeInherited) =>
+        Promise.resolve(
+          includeInherited ? [rootGuestbook, parentGuestbook, guestbook] : [guestbook]
+        )
+    )
+
+    mountComponent()
+
+    cy.findByText('Downloadable Guestbook').should('exist')
+    cy.findByText('Parent Guestbook').should('exist')
+    cy.findByText('Alpha Root Guestbook').should('not.exist')
+    cy.findByLabelText('Include Guestbooks from Parent').should('be.checked')
   })
   ;['succeeds', 'fails'].forEach((outcome) => {
     it(`ignores the old collection save when it ${outcome} after switching collections`, () => {
