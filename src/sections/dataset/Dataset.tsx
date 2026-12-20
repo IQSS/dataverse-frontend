@@ -38,6 +38,7 @@ import { DatasetNotAuthorized } from './dataset-not-authorized/DatasetNotAuthori
 import { useSession } from '../session/SessionContext'
 import { DatasetCurationStatusContext } from './dataset-curation-status/DatasetCurationStatusContext'
 import { useLoadDatasetCurationStatus } from './dataset-curation-status/useLoadDatasetCurationStatus'
+import { useDatasetThumbnailImage } from './dataset-thumbnail/useDatasetThumbnailImage'
 
 interface DatasetProps {
   metadataBlockInfoRepository: MetadataBlockInfoRepository
@@ -59,7 +60,7 @@ export function Dataset({
   const { datasetRepository } = useDatasetRepositories()
   const { setIsLoading } = useLoading()
   const { dataset, isLoading: isDatasetLoading, isNotAuthorized } = useDataset()
-  const { t } = useTranslation('dataset')
+  const { t } = useTranslation(['dataset', 'dataset-thumbnails-and-widgets'])
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { hideModal, isModalOpen } = useNotImplementedModal()
@@ -73,6 +74,16 @@ export function Dataset({
     dataset,
     isAuthenticated: user !== null
   })
+  const thumbnail = useDatasetThumbnailImage(
+    dataset &&
+      !anonymizedView &&
+      !isNotAuthorized &&
+      !dataset.alerts.some((alert) => alert.messageKey === AlertMessageKey.NOT_AUTHORIZED) &&
+      dataset.version.publishingStatus !== DatasetPublishingStatus.DEACCESSIONED
+      ? dataset.id
+      : undefined,
+    datasetRepository
+  )
   useUpdateDatasetAlerts({
     dataset,
     publishInProgress
@@ -153,10 +164,15 @@ export function Dataset({
           <Row>
             <Col lg={9} className="mb-4">
               <DatasetCitation
-                thumbnail={dataset.thumbnail}
+                thumbnail={thumbnail.thumbnail}
                 version={dataset.version}
                 datasetId={dataset.persistentId}
               />
+              {thumbnail.failed && (
+                <p className="small text-warning" role="status">
+                  {t('thumbnailDisplayError', { ns: 'dataset-thumbnails-and-widgets' })}
+                </p>
+              )}
               <DatasetSummary
                 summaryFields={dataset.summaryFields}
                 license={dataset.license}

@@ -59,9 +59,15 @@ import {
   getDatasetCurationStatusHistory,
   setDatasetCurationStatus,
   deleteDatasetCurationStatus,
-  submitDatasetForReview
+  submitDatasetForReview,
+  getDatasetThumbnailCandidates,
+  getDatasetThumbnail,
+  setDatasetThumbnailFromFile,
+  uploadDatasetThumbnail,
+  deleteDatasetThumbnail
 } from '@iqss/dataverse-client-javascript'
 import { JSDatasetMapper } from '../mappers/JSDatasetMapper'
+import { DatasetThumbnailCandidate } from '../../domain/models/DatasetThumbnailCandidate'
 import { DatasetPaginationInfo } from '../../domain/models/DatasetPaginationInfo'
 import { JSDatasetPreviewMapper } from '../mappers/JSDatasetPreviewMapper'
 import { DatasetDTO } from '../../domain/useCases/DTOs/DatasetDTO'
@@ -573,5 +579,32 @@ export class DatasetJSDataverseRepository implements DatasetRepository {
 
   submitForReview(datasetId: string | number): Promise<DatasetReviewSubmission> {
     return submitDatasetForReview.execute(datasetId)
+  }
+
+  getThumbnailCandidates(datasetId: string | number): Promise<DatasetThumbnailCandidate[]> {
+    return getDatasetThumbnailCandidates
+      .execute(datasetId)
+      .then((candidates) =>
+        candidates.filter(
+          (candidate): candidate is DatasetThumbnailCandidate =>
+            typeof candidate.base64Image === 'string' && candidate.base64Image.length > 0
+        )
+      )
+  }
+
+  getThumbnail(datasetId: string | number): Promise<Blob | undefined> {
+    return getDatasetThumbnail.execute(datasetId)
+  }
+
+  setThumbnailFromFile(datasetId: string | number, fileId: number): Promise<void> {
+    return setDatasetThumbnailFromFile.execute(datasetId, fileId)
+  }
+
+  uploadThumbnail(datasetId: string | number, image: Blob): Promise<void> {
+    return uploadDatasetThumbnail.execute(datasetId, image)
+  }
+
+  deleteThumbnail(datasetId: string | number): Promise<void> {
+    return deleteDatasetThumbnail.execute(datasetId)
   }
 }

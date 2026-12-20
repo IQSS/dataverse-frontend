@@ -431,7 +431,6 @@ export class Dataset {
     public readonly fileDownloadSizes: FileDownloadSize[],
     public readonly hierarchy: UpwardHierarchyNode,
     public readonly license?: DatasetLicense,
-    public readonly thumbnail?: string,
     public readonly privateUrl?: PrivateUrl, // will be set if the user requested a version that did not exist
     public readonly requestedVersion?: string,
     public readonly publicationDate?: string,
@@ -529,7 +528,6 @@ export class Dataset {
       public readonly fileDownloadSizes: FileDownloadSize[],
       public readonly hierarchy: UpwardHierarchyNode,
       public readonly license?: DatasetLicense,
-      public readonly thumbnail?: string,
       public readonly privateUrl?: PrivateUrl, // will be set if the user requested a version that did not exist
       public readonly requestedVersion?: string,
       public readonly nextMajorVersionNumber?: string,
@@ -617,7 +615,6 @@ export class Dataset {
         this.fileDownloadSizes,
         this.hierarchy,
         this.license,
-        this.thumbnail,
         this.privateUrl,
         this.requestedVersion,
         undefined,

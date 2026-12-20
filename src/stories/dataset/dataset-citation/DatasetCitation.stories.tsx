@@ -33,12 +33,16 @@ export const Default: Story = {
 
 export const WithThumbnailImage: Story = {
   render: () => {
-    const dataset = DatasetMother.createRealistic({ thumbnail: FakerHelper.getImageUrl() })
+    const dataset = DatasetMother.createRealistic()
     return (
       <div>
         <br></br>
         <br></br>
-        <DatasetCitation thumbnail={dataset.thumbnail} version={dataset.version} datasetId="1" />
+        <DatasetCitation
+          thumbnail={FakerHelper.getImageUrl()}
+          version={dataset.version}
+          datasetId="1"
+        />
       </div>
     )
   }

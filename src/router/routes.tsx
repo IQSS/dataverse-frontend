@@ -76,6 +76,13 @@ const EditDatasetTermsPage = lazy(() =>
     })
   )
 )
+const DatasetThumbnailsAndWidgetsPage = lazy(() =>
+  import('../sections/dataset-thumbnails-and-widgets/DatasetThumbnailsAndWidgetsFactory').then(
+    ({ DatasetThumbnailsAndWidgetsFactory }) => ({
+      default: () => DatasetThumbnailsAndWidgetsFactory.create()
+    })
+  )
+)
 
 const AccountPage = lazy(() =>
   import('../sections/account/AccountFactory').then(({ AccountFactory }) => ({
@@ -320,6 +327,15 @@ export const routes: RouteObject[] = [
                 element: (
                   <Suspense fallback={<AppLoader />}>
                     <EditDatasetTermsPage />
+                  </Suspense>
+                ),
+                errorElement: <ErrorPage />
+              },
+              {
+                path: Route.EDIT_DATASET_THUMBNAILS_AND_WIDGETS,
+                element: (
+                  <Suspense fallback={<AppLoader />}>
+                    <DatasetThumbnailsAndWidgetsPage />
                   </Suspense>
                 ),
                 errorElement: <ErrorPage />

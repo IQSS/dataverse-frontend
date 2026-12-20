@@ -16,9 +16,15 @@ import { DatasetReview } from '../models/DatasetReview'
 import { DatasetType } from '../models/DatasetType'
 import { ExportedDatasetMetadata } from '../models/ExportedDatasetMetadata'
 import { DatasetCurationStatus, DatasetReviewSubmission } from '../models/DatasetCuration'
+import { DatasetThumbnailCandidate } from '../models/DatasetThumbnailCandidate'
 import { DatasetNotNumberedVersion } from '@iqss/dataverse-client-javascript'
 
 export interface DatasetRepository {
+  getThumbnailCandidates: (datasetId: string | number) => Promise<DatasetThumbnailCandidate[]>
+  getThumbnail: (datasetId: string | number) => Promise<Blob | undefined>
+  setThumbnailFromFile: (datasetId: string | number, fileId: number) => Promise<void>
+  uploadThumbnail: (datasetId: string | number, file: Blob) => Promise<void>
+  deleteThumbnail: (datasetId: string | number) => Promise<void>
   getByPersistentId: (
     persistentId: string,
     version?: string,

@@ -131,14 +131,11 @@ Cypress.Commands.add(
   }
 )
 
-Cypress.Commands.add('login', () => {
+Cypress.Commands.add('login', (username?: string, password?: string) => {
   cy.visit(`${FRONTEND_BASE_PATH}/`)
-  cy.wait(1_000)
   cy.findByTestId('oidc-login').click()
 
-  TestsUtils.enterCredentialsInKeycloak()
-
-  cy.wait(1_500)
+  TestsUtils.enterCredentialsInKeycloak(username, password)
 
   cy.url()
     .should('eq', `${Cypress.config().baseUrl as string}${FRONTEND_BASE_PATH}`)
@@ -152,7 +149,7 @@ Cypress.Commands.add('login', () => {
         throw new Error('Token not found after OIDC login')
       }
 
-      return cy.wrap(token)
+      return cy.wrap(token, { log: false })
     })
 })
 

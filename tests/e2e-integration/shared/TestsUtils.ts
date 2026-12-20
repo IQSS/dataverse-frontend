@@ -25,8 +25,8 @@ export class TestsUtils {
     await DataverseApiHelper.setup(bearerToken)
   }
 
-  static login() {
-    return cy.login()
+  static login(username?: string, password?: string) {
+    return cy.login(username, password)
   }
 
   static logout() {
@@ -70,7 +70,7 @@ export class TestsUtils {
 
   static enterCredentialsInKeycloak(username?: string, password?: string) {
     cy.get('#username').type(username ?? this.USER_USERNAME)
-    cy.get('#password').type(password ?? this.USER_PASSWORD)
+    cy.get('#password').type(password ?? this.USER_PASSWORD, { log: false })
     cy.get('#kc-login').click()
   }
 

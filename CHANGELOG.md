@@ -8,6 +8,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Dataset Thumbnails + Widgets: editors can upload PNG/JPEG images up to 500 KB, select a dataset image, or restore the default icon, with Save/Cancel controls and removal confirmation. Published datasets also provide citation and full-dataset embed code. (#1128)
+
 ### Changed
 
 ### Fixed

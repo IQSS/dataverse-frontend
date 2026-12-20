@@ -1,0 +1,60 @@
+{
+  "title": "Miniaturas + Widgets",
+  "tabs": {
+    "thumbnail": "Miniatura",
+    "widgets": "Widgets"
+  },
+  "thumbnailDisplayError": "No se pudo cargar la miniatura del conjunto de datos.",
+  "widgets": {
+    "instructions": "Copie el código HTML de un widget y péguelo en su sitio web para mostrar la versión publicada de este conjunto de datos.",
+    "oneWidgetPerPage": "Utilice un solo widget de Dataverse por página web. El script nativo no admite varios widgets en la misma página.",
+    "unpublished": {
+      "title": "Publique este conjunto de datos para utilizar widgets",
+      "explanation": "Los widgets muestran conjuntos de datos públicos. Este conjunto de datos aún no se ha publicado, por lo que todavía no hay código para insertarlo.",
+      "howToPublish": "Vuelva al conjunto de datos y publíquelo, o envíelo a revisión si su colección requiere aprobación. Después, vuelva aquí para copiar un widget."
+    },
+    "citation": {
+      "label": "Código del widget de cita del conjunto de datos",
+      "description": "Muestre la cita del conjunto de datos en su sitio web. La altura inicial del widget es de 150 píxeles.",
+      "copyLabel": "Copiar código del widget de cita del conjunto de datos"
+    },
+    "fullDataset": {
+      "label": "Código del widget del conjunto de datos completo",
+      "description": "Inserte el conjunto de datos publicado en su sitio web. La altura inicial del widget es de 500 píxeles.",
+      "copyLabel": "Copiar código del widget del conjunto de datos completo"
+    },
+    "copySuccess": "Código del widget copiado al portapapeles.",
+    "copyError": "No se pudo copiar el código del widget. Seleccione el código de arriba y cópielo manualmente.",
+    "manualCopy": "También puede seleccionar el código de arriba y copiarlo manualmente.",
+    "done": "Listo"
+  },
+  "thumbnail": {
+    "title": "Miniatura",
+    "description": "Elija la imagen que representa este conjunto de datos. Los cambios solo se aplican al guardar.",
+    "locked": "Este conjunto de datos está bloqueado. No se puede cambiar la miniatura.",
+    "loading": "Cargando miniatura…",
+    "loadError": "No se pudieron cargar la miniatura y las imágenes disponibles. Inténtelo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "previewAlt": "Vista previa de la miniatura del conjunto de datos",
+    "defaultAlt": "Miniatura predeterminada del conjunto de datos",
+    "upload": "Subir miniatura",
+    "uploadHelp": "Elija una imagen PNG o JPG/JPEG de hasta 500.000 bytes. Las miniaturas se muestran a 140 × 140 píxeles.",
+    "chooseFile": "Seleccionar de los archivos del conjunto de datos",
+    "remove": "Eliminar miniatura",
+    "validating": "Comprobando imagen…",
+    "sizeError": "La imagen no puede superar los 500.000 bytes.",
+    "typeError": "Elija una imagen PNG o JPG/JPEG. No se admiten otros tipos de archivo.",
+    "invalidImage": "No se pudo abrir esta imagen. Elija una imagen PNG o JPG/JPEG válida.",
+    "saveError": "No se pudo guardar la miniatura. Se han conservado sus cambios. Inténtelo de nuevo.",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "pickerTitle": "Seleccionar una miniatura de los archivos del conjunto de datos",
+    "pickerHelp": "Elija una imagen de los archivos del conjunto de datos.",
+    "fileId": "ID de archivo {{id}}",
+    "useFile": "Usar la imagen seleccionada",
+    "removeTitle": "¿Eliminar la miniatura del archivo?",
+    "removeMessage": "El conjunto de datos usará la miniatura predeterminada después de guardar. No se eliminará el archivo del conjunto de datos.",
+    "confirmRemove": "Eliminar miniatura"
+  }
+}

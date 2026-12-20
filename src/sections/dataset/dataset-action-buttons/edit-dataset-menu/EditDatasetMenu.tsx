@@ -67,7 +67,7 @@ export function EditDatasetMenu({ dataset }: EditDatasetMenuProps) {
       return
     }
     if (eventKey === EditDatasetMenuItems.THUMBNAILS_PLUS_WIDGETS) {
-      showModal()
+      navigate(`${Route.EDIT_DATASET_THUMBNAILS_AND_WIDGETS}?${searchParams.toString()}`)
       return
     }
   }

@@ -11,6 +11,7 @@ export enum Route {
   UPLOAD_DATASET_FILES = '/datasets/upload-files',
   EDIT_DATASET_METADATA = '/datasets/edit-metadata',
   EDIT_DATASET_TERMS = '/datasets/edit-terms',
+  EDIT_DATASET_THUMBNAILS_AND_WIDGETS = '/datasets/edit-thumbnails-and-widgets',
   FILES = '/files',
   EDIT_FILE_METADATA = '/files/edit-metadata',
   FILES_REPLACE = '/files/replace',

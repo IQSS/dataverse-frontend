@@ -1,5 +1,5 @@
 import { Dataset, DatasetLock, TermsOfAccess } from '../../dataset/domain/models/Dataset'
-import { DatasetMockRepository } from './DatasetMockRepository'
+import { DatasetRepository } from '../../dataset/domain/repositories/DatasetRepository'
 import { DatasetPaginationInfo } from '../../dataset/domain/models/DatasetPaginationInfo'
 import { DatasetsWithCount } from '../../dataset/domain/models/DatasetsWithCount'
 import { DatasetDTO } from '../../dataset/domain/useCases/DTOs/DatasetDTO'
@@ -22,8 +22,9 @@ import {
   DatasetReviewSubmission
 } from '@/dataset/domain/models/DatasetCuration'
 import { DatasetNotNumberedVersion } from '@iqss/dataverse-client-javascript'
+import { DatasetThumbnailCandidate } from '@/dataset/domain/models/DatasetThumbnailCandidate'
 
-export class DatasetErrorMockRepository implements DatasetMockRepository {
+export class DatasetErrorMockRepository implements DatasetRepository {
   getAllWithCount: (
     collectionId: string,
     paginationInfo: DatasetPaginationInfo
@@ -292,5 +293,25 @@ export class DatasetErrorMockRepository implements DatasetMockRepository {
         reject('Error thrown from mock')
       }, FakerHelper.loadingTimout())
     })
+  }
+
+  getThumbnailCandidates(_datasetId: string | number): Promise<DatasetThumbnailCandidate[]> {
+    return Promise.reject(new Error('Error thrown from mock'))
+  }
+
+  getThumbnail(_datasetId: string | number): Promise<Blob | undefined> {
+    return Promise.reject(new Error('Error thrown from mock'))
+  }
+
+  setThumbnailFromFile(_datasetId: string | number, _fileId: number): Promise<void> {
+    return Promise.reject(new Error('Error thrown from mock'))
+  }
+
+  uploadThumbnail(_datasetId: string | number, _image: Blob): Promise<void> {
+    return Promise.reject(new Error('Error thrown from mock'))
+  }
+
+  deleteThumbnail(_datasetId: string | number): Promise<void> {
+    return Promise.reject(new Error('Error thrown from mock'))
   }
 }
