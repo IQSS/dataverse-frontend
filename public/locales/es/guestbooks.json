@@ -20,10 +20,13 @@
     "editGuestbook": "Algo salió mal al editar el libro de visitas. Inténtalo de nuevo más tarde.",
     "getGuestbookResponses": "Algo salió mal al obtener las respuestas del libro de visitas. Inténtalo de nuevo más tarde.",
     "toggleEnabled": "Algo salió mal al actualizar el estado del libro de visitas. Inténtalo de nuevo más tarde.",
+    "updateInheritance": "No se pudo actualizar la herencia de los libros de visitas. Se ha conservado la configuración anterior.",
+    "inheritanceUnavailable": "Esta instalación de Dataverse no expone la configuración de herencia de los libros de visitas.",
     "downloadResponses": "Algo salió mal al descargar las respuestas del libro de visitas. Inténtalo de nuevo más tarde."
   },
   "alerts": {
     "statusUpdated": "El estado del libro de visitas se ha actualizado.",
+    "inheritanceUpdated": "Se ha actualizado la herencia de los libros de visitas.",
     "downloadStarted": "La descarga ha comenzado.",
     "updated": "El libro de visitas se ha actualizado."
   },

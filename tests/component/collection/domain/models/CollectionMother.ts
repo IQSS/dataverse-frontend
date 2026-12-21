@@ -9,6 +9,7 @@ export class CollectionMother {
   static create(props?: Partial<Collection>): Collection {
     return {
       id: faker.datatype.uuid(),
+      numericId: 1,
       name: faker.lorem.words(3),
       isReleased: faker.datatype.boolean(),
       description: faker.datatype.boolean()

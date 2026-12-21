@@ -12,6 +12,9 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
+- Persist the "Include guestbooks from parent collections" setting in Manage Guestbooks, apply it to dataset guestbook choices, and keep the previous setting when saving fails. (#1150)
+- Preserve inherited guestbooks on older backends that do not expose the inheritance setting, and stop nested inheritance at the configured ancestor boundary. (#1150)
+
 ### Removed
 
 ---
