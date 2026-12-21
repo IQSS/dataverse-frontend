@@ -12,6 +12,9 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
+- Persist the "Include guestbooks from parent collections" setting in Manage Guestbooks, apply it to dataset guestbook choices, and keep the previous setting when saving fails. (#1150)
+- Preserve inherited guestbooks on older backends that do not expose the inheritance setting, and stop nested inheritance at the configured ancestor boundary. (#1150)
+
 ### Removed
 
 ---
@@ -37,8 +40,6 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
-- Persist the "Include guestbooks from parent collections" setting in Manage Guestbooks, apply it to dataset guestbook choices, and keep the previous setting when saving fails. (#1150)
-- Preserve inherited guestbooks on older backends that do not expose the inheritance setting, and stop nested inheritance at the configured ancestor boundary. (#1150)
 - Dataset Versions: the "View Differences" modal now shows file tags and categories for added, removed, replaced, and changed files. (#1093)
 - Wait for the completed multi-file ZIP response before refreshing download counts in the E2E test. (#1173)
 - Keep collection infinite scrolling inside the results list without extending the page into blank space. (#1030)
