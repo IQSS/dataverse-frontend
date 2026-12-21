@@ -10,6 +10,7 @@ declare module 'i18next' {
 }
 
 const appConfig = requireAppConfig()
+const supportedLanguages = appConfig.languages.map(({ code }) => code)
 
 export const LANGUAGE_LOCAL_STORAGE_KEY = 'DV_lang'
 
@@ -19,7 +20,7 @@ void i18next
   .init({
     lng: defineLanguage(),
     fallbackLng: appConfig.defaultLanguage,
-    supportedLngs: appConfig.languages.map((lang) => lang.code),
+    supportedLngs: supportedLanguages,
     lowerCaseLng: true,
     ns: ['shared', 'header', 'footer', 'file', 'citation', 'homepage'],
     returnNull: false,
@@ -46,23 +47,21 @@ i18next.on('languageChanged', (lng) => setHtmlLangAndDir(lng))
  */
 function defineLanguage(): string {
   const storedLang = localStorage.getItem(LANGUAGE_LOCAL_STORAGE_KEY)
-  const supportedLangs = appConfig.languages.map((l) => l.code.toLowerCase())
-  const defaultLang = appConfig.defaultLanguage.toLowerCase()
 
-  if (storedLang) return storedLang
+  if (storedLang) return storedLang.toLowerCase()
 
   const browserLang = navigator.language?.toLowerCase()
-  if (browserLang && supportedLangs.includes(browserLang)) {
+  if (browserLang && supportedLanguages.includes(browserLang)) {
     return browserLang
   }
 
   // Check for base language (e.g., "en" from "en-US")
   const baseLang = browserLang?.split('-')[0]
-  if (baseLang && supportedLangs.includes(baseLang)) {
+  if (baseLang && supportedLanguages.includes(baseLang)) {
     return baseLang
   }
 
-  return defaultLang
+  return appConfig.defaultLanguage
 }
 
 /**

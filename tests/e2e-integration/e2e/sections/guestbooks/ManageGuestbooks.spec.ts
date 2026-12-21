@@ -11,15 +11,6 @@ describe('Manage Guestbooks', () => {
     })
   })
 
-  const closeNotImplementedModal = () => {
-    cy.findByRole('dialog').within(() => {
-      cy.findByText('Not Implemented').should('exist')
-      cy.findByText(/This feature is not implemented yet in the Modern version./i).should('exist')
-    })
-    cy.findByText('Close').should('exist').click()
-    cy.findByRole('dialog').should('not.exist')
-  }
-
   it('visits the Manage Guestbooks page and manages a guestbook', () => {
     const guestbookName = `E2E Manage Guestbook ${Date.now()}`
 
