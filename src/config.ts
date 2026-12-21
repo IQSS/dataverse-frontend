@@ -25,6 +25,8 @@ const AppConfigSchema = z.object({
     logoutEndpoint: z.url(),
     localStorageKeyPrefix: z.string()
   }),
+  signUpEnabled: z.boolean().optional(),
+  signUpWithOrcidEnabled: z.boolean().optional(),
   defaultLanguage: z.string().toLowerCase(),
   languages: z.array(
     z.object({
