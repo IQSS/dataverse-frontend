@@ -63,6 +63,25 @@ describe('DatasetThumbnailsAndWidgetsFactory', () => {
     uploadThumbnail = cy.stub(DatasetJSDataverseRepository.prototype, 'uploadThumbnail').resolves()
   })
 
+  it('shows not-found without an editor or writes when the URL has no persistent ID', () => {
+    const setThumbnailFromFile = cy
+      .stub(DatasetJSDataverseRepository.prototype, 'setThumbnailFromFile')
+      .resolves()
+    const deleteThumbnail = cy
+      .stub(DatasetJSDataverseRepository.prototype, 'deleteThumbnail')
+      .resolves()
+    cy.mountAuthenticated(<FactoryHarness />, [Route.EDIT_DATASET_THUMBNAILS_AND_WIDGETS])
+
+    cy.findByTestId('not-found-page').should('be.visible')
+    cy.findByRole('tab').should('not.exist')
+    cy.findByLabelText('Upload thumbnail').should('not.exist')
+    cy.findByRole('button', { name: 'Save Changes' }).should('not.exist')
+    cy.wrap(getDataset).should('not.have.been.called')
+    cy.wrap(uploadThumbnail).should('not.have.been.called')
+    cy.wrap(setThumbnailFromFile).should('not.have.been.called')
+    cy.wrap(deleteThumbnail).should('not.have.been.called')
+  })
+
   it('keeps a late first response out of the second editor and saves only to the second dataset', () => {
     const firstRead = Promise.withResolvers<Dataset>()
     const first = editableDataset(41, firstPid, firstTitle)

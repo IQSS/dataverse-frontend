@@ -223,6 +223,26 @@ describe('DatasetThumbnailManager', () => {
     expectNoWrites(repo)
   })
 
+  it('reports an unreadable local image without staging it and allows the same file to be retried', () => {
+    const repo = repository()
+    const read = cy.stub(Blob.prototype, 'arrayBuffer')
+    read.callThrough()
+    read.onFirstCall().rejects(new Error('File is no longer readable'))
+    mountManager(repo)
+
+    cy.findByLabelText(thumbnail.upload).selectFile(pngFixture)
+    cy.findByRole('alert').should('contain.text', thumbnail.invalidImage)
+    cy.findByRole('img', { name: thumbnail.defaultAlt }).should('exist')
+    saveButton().should('be.disabled')
+    expectNoWrites(repo)
+
+    uploadPng()
+    cy.findByRole('alert').should('not.exist')
+    saveButton().click()
+    cy.wrap(repo.uploadThumbnail).should('have.been.calledOnce')
+    cy.get('@saved').should('have.been.calledOnce')
+  })
+
   it('keeps a staged image after invalid input and a save failure, allowing retry', () => {
     const repo = repository()
     repo.uploadThumbnail.rejects(new Error('Write failed'))
@@ -289,6 +309,29 @@ describe('DatasetThumbnailManager', () => {
       uploadPng()
       chooseFile()
       expectNoWrites(repo)
+      saveButton().click()
+      cy.wrap(repo.setThumbnailFromFile).should('have.been.calledOnceWithExactly', 42, 91)
+      cy.wrap(repo.uploadThumbnail).should('not.have.been.called')
+      cy.wrap(repo.deleteThumbnail).should('not.have.been.called')
+    })
+  })
+
+  it('previews a data-URI file candidate and retains its selection when reopening the picker', () => {
+    imageFixture().then(({ candidate }) => {
+      const source = `data:image/png;base64,${candidate.base64Image}`
+      const repo = repository(undefined, [{ ...candidate, base64Image: source }])
+      mountManager(repo)
+      chooseFile()
+
+      cy.findByRole('img', { name: thumbnail.previewAlt }).should('have.attr', 'src', source)
+      cy.findByRole('img', { name: thumbnail.previewAlt })
+        .should('have.prop', 'naturalWidth')
+        .and('be.greaterThan', 0)
+      cy.findByRole('button', { name: thumbnail.chooseFile }).click()
+      cy.findByRole('radio', { name: candidate.fileName }).should('be.checked')
+      cy.findByRole('button', { name: thumbnail.useFile }).should('be.enabled').click()
+      expectNoWrites(repo)
+
       saveButton().click()
       cy.wrap(repo.setThumbnailFromFile).should('have.been.calledOnceWithExactly', 42, 91)
       cy.wrap(repo.uploadThumbnail).should('not.have.been.called')

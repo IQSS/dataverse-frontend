@@ -12,6 +12,12 @@ interface DatasetFixture {
   published: boolean
 }
 
+interface BrowserResourceTree {
+  frame: { id: string; url: string; urlFragment?: string }
+  childFrames?: BrowserResourceTree[]
+  resources: { url: string; type: string }[]
+}
+
 const pngPath = 'tests/e2e-integration/fixtures/images/dataset-thumbnail.png'
 const jpegPath = 'tests/e2e-integration/fixtures/images/dog-640x480.jpg'
 
@@ -96,8 +102,10 @@ describe('Dataset Thumbnails + Widgets', () => {
   }
 
   const readSearchThumbnail = (title: string) =>
-    visitSearch(title)
+    cy
+      .findByTestId('dataset-card')
       .findByRole('img', { name: title })
+      .should('be.visible')
       .should(($image) => {
         const image = $image[0] as HTMLImageElement
         expect(image.complete, 'search image has finished loading').to.equal(true)
@@ -105,12 +113,40 @@ describe('Dataset Thumbnails + Widgets', () => {
       })
       .then(($image) => {
         const image = $image[0] as HTMLImageElement
-        const canvas = image.ownerDocument.createElement('canvas')
-        canvas.width = image.naturalWidth
-        canvas.height = image.naturalHeight
-        const context = canvas.getContext('2d') as CanvasRenderingContext2D
-        context.drawImage(image, 0, 0)
-        return canvas.toDataURL()
+        const imageUrl = image.currentSrc
+        const documentUrl = image.ownerDocument.URL
+        const findFrame = (tree: BrowserResourceTree): BrowserResourceTree | undefined => {
+          if (tree.frame.url + (tree.frame.urlFragment ?? '') === documentUrl) return tree
+          for (const child of tree.childFrames ?? []) {
+            const frame = findFrame(child)
+            if (frame) return frame
+          }
+          return undefined
+        }
+        return Cypress.automation('remote:debugger:protocol', {
+          command: 'Page.getResourceTree'
+        }).then(({ frameTree }: { frameTree: BrowserResourceTree }) => {
+          const frame = findFrame(frameTree)
+          if (!frame) {
+            throw new Error('Search image document is missing from the browser resource tree')
+          }
+          expect(
+            frame.resources.some(
+              (resource) => resource.url === imageUrl && resource.type === 'Image'
+            ),
+            'search image is a loaded resource of its document'
+          ).to.equal(true)
+          return Cypress.automation('remote:debugger:protocol', {
+            command: 'Page.getResourceContent',
+            params: { frameId: frame.frame.id, url: imageUrl }
+          }).then(({ content, base64Encoded }: { content: string; base64Encoded: boolean }) => {
+            expect(base64Encoded, 'loaded search image has binary content').to.equal(true)
+            expect(content, 'loaded search image content is nonempty')
+              .to.be.a('string')
+              .and.not.equal('')
+            return content
+          })
+        })
       })
 
   const expectNoSearchThumbnail = (title: string) =>
@@ -213,6 +249,7 @@ describe('Dataset Thumbnails + Widgets', () => {
         expect(png.status).to.equal(200)
         expect(png.headers['content-type']).to.contain('image/png')
         let searchPng: string
+        visitSearch(title)
         readSearchThumbnail(title).then((image) => {
           searchPng = image
         })
@@ -222,6 +259,7 @@ describe('Dataset Thumbnails + Widgets', () => {
         thumbnail(dataset).then((jpeg) => {
           expect(jpeg.status).to.equal(200)
           expect(jpeg.body).not.to.equal(png.body)
+          visitSearch(title)
           readSearchThumbnail(title).should((image) => {
             expect(image, 'search renders the replacement image').not.to.equal(searchPng)
           })
