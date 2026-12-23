@@ -142,9 +142,12 @@ describe('useDatasetThumbnailImage', () => {
     }
   })
 
-  it('releases an image when the dataset becomes unavailable without fetching an undefined ID', async () => {
+  it('does not reuse a private image while reauthorizing the same dataset', async () => {
     const repo = repository()
-    repo.getThumbnail.resolves(new Blob(['image']))
+    const reread = Promise.withResolvers<Blob | undefined>()
+    repo.getThumbnail.onFirstCall().resolves(new Blob(['private image']))
+    repo.getThumbnail.onSecondCall().returns(reread.promise)
+    const create = sandbox.spy(URL, 'createObjectURL')
     const revoke = sandbox.spy(URL, 'revokeObjectURL')
     const hook = renderHook(
       ({ id }: { id: number | undefined }) => useDatasetThumbnailImage(id, repo.repository),
@@ -158,6 +161,17 @@ describe('useDatasetThumbnailImage', () => {
       expect(hook.result.current).to.deep.equal({ thumbnail: undefined, failed: false })
       expect(revoke).to.have.been.calledOnceWithExactly(url)
       expect(repo.getThumbnail).to.have.been.calledOnceWithExactly(42)
+
+      hook.rerender({ id: 42 })
+      expect(hook.result.current).to.deep.equal({ thumbnail: undefined, failed: false })
+      expect(create).to.have.been.calledOnce
+      await act(async () => {
+        reread.reject(new Error('Thumbnail access denied'))
+        await reread.promise.catch(() => undefined)
+      })
+      await waitFor(() => expect(hook.result.current.failed).to.equal(true))
+      expect(hook.result.current.thumbnail).to.equal(undefined)
+      expect(create).to.have.been.calledOnce
     } finally {
       hook.unmount()
     }

@@ -77,7 +77,8 @@ function mountPage(
   context: Partial<ContextType<typeof DatasetContext>> = {},
   repo = repository(),
   authenticated = true,
-  sessionOverrides: Partial<ContextType<typeof SessionContext>> = {}
+  sessionOverrides: Partial<ContextType<typeof SessionContext>> = {},
+  initialEntry = initialUrl
 ) {
   cy.customMount(
     <SessionContext.Provider
@@ -100,7 +101,7 @@ function mountPage(
         <PageHarness repo={repo as unknown as DatasetRepository} />
       </DatasetContext.Provider>
     </SessionContext.Provider>,
-    [initialUrl]
+    [initialEntry]
   )
   return repo
 }
@@ -281,14 +282,25 @@ describe('DatasetThumbnailsAndWidgets', () => {
     expectNoWrites(repo)
     expectUnloadBlocked(false)
   })
+  ;['Cancel', 'Done', 'Save Changes'].forEach((action) => {
+    it(`returns to the viewed release after ${action} even when editing the latest draft`, () => {
+      const releasedUrl = new URL(initialUrl, 'https://frontend.example.org')
+      releasedUrl.searchParams.set(QueryParamKey.VERSION, '1.0')
+      const repo = mountPage(
+        {},
+        repository(),
+        true,
+        {},
+        `${releasedUrl.pathname}${releasedUrl.search}`
+      )
 
-  it('preserves the viewed released version when Cancel returns to the dataset', () => {
-    const repo = mountPage({
-      dataset: editableDataset({ version: DatasetVersionMother.createReleased() })
+      if (action === 'Done') cy.findByRole('tab', { name: 'Widgets' }).click()
+      if (action === 'Save Changes') stageUpload()
+      cy.findByRole('button', { name: action }).click()
+      expectDatasetReturn('1.0')
+      if (action === 'Save Changes') cy.wrap(repo.uploadThumbnail).should('have.been.calledOnce')
+      else expectNoWrites(repo)
     })
-    cy.findByRole('button', { name: 'Cancel' }).click()
-    expectDatasetReturn('1.0')
-    expectNoWrites(repo)
   })
 
   it('keeps a staged image when tab exit is canceled, then discards it only after confirmation', () => {

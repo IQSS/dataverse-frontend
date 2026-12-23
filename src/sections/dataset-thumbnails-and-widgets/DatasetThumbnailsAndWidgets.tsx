@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useBeforeUnload, useBlocker, useNavigate } from 'react-router-dom'
+import { useBeforeUnload, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Tabs } from '@iqss/dataverse-design-system'
 import { DatasetRepository } from '@/dataset/domain/repositories/DatasetRepository'
-import {
-  DatasetNonNumericVersionSearchParam,
-  DatasetPublishingStatus
-} from '@/dataset/domain/models/Dataset'
 import { AlertMessageKey } from '@/alert/domain/models/Alert'
 import { useLoading } from '@/shared/contexts/loading/LoadingContext'
 import { useDataset } from '../dataset/DatasetContext'
@@ -16,7 +12,8 @@ import { NotFoundPage } from '../not-found-page/NotFoundPage'
 import { AppLoader } from '../shared/layout/app-loader/AppLoader'
 import { BreadcrumbsGenerator } from '../shared/hierarchy/BreadcrumbsGenerator'
 import { ConfirmLeaveModal } from '../edit-dataset-terms/confirm-leave-modal/ConfirmLeaveModal'
-import { QueryParamKey, Route } from '../Route.enum'
+import { buildDatasetTermsReturnUrl } from '../edit-dataset-terms/datasetTermsNavigation'
+import { QueryParamKey } from '../Route.enum'
 import { DatasetThumbnailManager } from './DatasetThumbnailManager'
 import { DatasetWidgets } from './DatasetWidgets'
 
@@ -37,6 +34,7 @@ export function DatasetThumbnailsAndWidgets({
   const { setIsLoading } = useLoading()
   const { t } = useTranslation(['dataset-thumbnails-and-widgets', 'dataset', 'files'])
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState<ThumbnailTab>('thumbnail')
   const [pendingTab, setPendingTab] = useState<ThumbnailTab | null>(null)
   const [saving, setSaving] = useState(false)
@@ -84,14 +82,7 @@ export function DatasetThumbnailsAndWidgets({
 
   const returnToDataset = () => {
     reportDirty(false)
-    const params = new URLSearchParams({
-      [QueryParamKey.PERSISTENT_ID]: dataset.persistentId,
-      [QueryParamKey.VERSION]:
-        dataset.version.publishingStatus === DatasetPublishingStatus.DRAFT
-          ? DatasetNonNumericVersionSearchParam.DRAFT
-          : dataset.version.number.toSearchParam()
-    })
-    navigate(`${Route.DATASETS}?${params.toString()}`)
+    navigate(buildDatasetTermsReturnUrl(dataset, searchParams.get(QueryParamKey.VERSION)))
   }
 
   const selectTab = (key: string | null) => {

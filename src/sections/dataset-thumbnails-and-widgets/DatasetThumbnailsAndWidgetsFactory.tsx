@@ -19,6 +19,7 @@ function DatasetThumbnailsAndWidgetsPage() {
 
   return (
     <DatasetProvider
+      key={searchParams.toString()}
       repository={datasetRepository}
       searchParams={{
         persistentId: searchParams.get(QueryParamKey.PERSISTENT_ID) ?? undefined,

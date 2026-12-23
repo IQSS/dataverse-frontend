@@ -3,6 +3,8 @@ import { FRONTEND_BASE_PATH } from '@tests/e2e-integration/shared/basePath'
 import { ROOT_COLLECTION_ALIAS } from '@tests/e2e-integration/shared/collection/ROOT_COLLECTION_ALIAS'
 import { TestsUtils } from '../../../shared/TestsUtils'
 import { QueryParamKey, Route } from '@/sections/Route.enum'
+import { CollectionItemsQueryParams } from '@/collection/domain/models/CollectionItemsQueryParams'
+import { CollectionItemType } from '@/collection/domain/models/CollectionItemType'
 
 interface DatasetFixture {
   id: number
@@ -83,6 +85,48 @@ describe('Dataset Thumbnails + Widgets', () => {
     })
     return observed
   }
+
+  const visitSearch = (title: string) => {
+    const query = new URLSearchParams({
+      [CollectionItemsQueryParams.QUERY]: `"${title}"`,
+      [CollectionItemsQueryParams.TYPES]: CollectionItemType.DATASET
+    })
+    cy.visit(`${FRONTEND_BASE_PATH}${Route.COLLECTIONS_BASE}?${query.toString()}`)
+    return cy.findByTestId('dataset-card').should('contain.text', title)
+  }
+
+  const readSearchThumbnail = (title: string) =>
+    visitSearch(title)
+      .findByRole('img', { name: title })
+      .should(($image) => {
+        const image = $image[0] as HTMLImageElement
+        expect(image.complete, 'search image has finished loading').to.equal(true)
+        expect(image.naturalWidth, 'search image is decoded').to.be.greaterThan(0)
+      })
+      .then(($image) => {
+        const image = $image[0] as HTMLImageElement
+        const canvas = image.ownerDocument.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d') as CanvasRenderingContext2D
+        context.drawImage(image, 0, 0)
+        return canvas.toDataURL()
+      })
+
+  const expectNoSearchThumbnail = (title: string) =>
+    visitSearch(title).within(() => {
+      cy.findByRole('img', { name: title }).should('not.exist')
+      cy.findByRole('link', { name: 'icon-dataset' })
+        .findByRole('img', { name: 'icon-dataset' })
+        .should('be.visible')
+    })
+
+  const expectNoHorizontalOverflow = () =>
+    cy.window().then((win) => {
+      expect(win.document.documentElement.scrollWidth, 'page fits the viewport').to.be.at.most(
+        win.innerWidth
+      )
+    })
 
   const save = (title: string) => {
     cy.findByRole('button', { name: 'Save Changes' }).click()
@@ -168,12 +212,19 @@ describe('Dataset Thumbnails + Widgets', () => {
       thumbnail(dataset).then((png) => {
         expect(png.status).to.equal(200)
         expect(png.headers['content-type']).to.contain('image/png')
+        let searchPng: string
+        readSearchThumbnail(title).then((image) => {
+          searchPng = image
+        })
         visitEditor(dataset)
         selectUpload(jpegPath)
         save(title)
         thumbnail(dataset).then((jpeg) => {
           expect(jpeg.status).to.equal(200)
           expect(jpeg.body).not.to.equal(png.body)
+          readSearchThumbnail(title).should((image) => {
+            expect(image, 'search renders the replacement image').not.to.equal(searchPng)
+          })
           visitEditor(dataset)
           cy.findByRole('button', { name: 'Remove thumbnail' }).click()
           cy.findByRole('img', { name: 'Default dataset thumbnail' }).should('be.visible')
@@ -185,6 +236,7 @@ describe('Dataset Thumbnails + Widgets', () => {
           save(title)
           thumbnail(dataset).its('status').should('equal', 404)
           cy.findByRole('img', { name: title }).should('not.exist')
+          expectNoSearchThumbnail(title)
         })
       })
     })
@@ -192,6 +244,7 @@ describe('Dataset Thumbnails + Widgets', () => {
 
   it('selects a real dataset file and confirms removal without deleting the underlying file', () => {
     const title = `Thumbnail file ${Date.now()}`
+    cy.viewport(390, 844)
     createDataset(title).then((dataset) => {
       addImageFile(dataset).then((fileId) => {
         request('DELETE', `/datasets/${dataset.id}/thumbnail`).its('status').should('equal', 200)
@@ -199,6 +252,12 @@ describe('Dataset Thumbnails + Widgets', () => {
         visitEditor(dataset)
         cy.findByRole('button', { name: 'Select from dataset files' }).click()
         cy.findByRole('dialog', { name: 'Select a dataset file thumbnail' }).within(() => {
+          expectNoHorizontalOverflow()
+          cy.root().should(($dialog) => {
+            expect($dialog[0].scrollWidth, 'file picker fits its container').to.be.at.most(
+              $dialog[0].clientWidth
+            )
+          })
           cy.findByRole('radio', { name: `File ID ${fileId}` }).check()
           cy.findByRole('button', { name: 'Use selected image' }).click()
         })
@@ -222,6 +281,7 @@ describe('Dataset Thumbnails + Widgets', () => {
 
   it('keeps published widgets and file-origin confirmation when the newer draft has no image files', () => {
     const title = `Thumbnail published ${Date.now()}`
+    cy.viewport(390, 844)
     createDataset(title).then((dataset) => {
       addImageFile(dataset).then((fileId) => {
         dataset.published = true
@@ -243,6 +303,7 @@ describe('Dataset Thumbnails + Widgets', () => {
           cy.findByRole('button', { name: 'Cancel' }).click()
         })
         cy.findByRole('tab', { name: 'Widgets' }).click()
+        expectNoHorizontalOverflow()
         cy.findByText(/This dataset has not been published/).should('not.exist')
         cy.findByRole('textbox', { name: 'Dataset citation widget code' }).should('be.visible')
         cy.findByRole('textbox', { name: 'Full dataset widget code' })
