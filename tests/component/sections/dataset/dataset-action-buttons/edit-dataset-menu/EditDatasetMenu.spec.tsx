@@ -6,9 +6,15 @@ import {
 } from '../../../../dataset/domain/models/DatasetMother'
 import { EditDatasetMenu } from '../../../../../../src/sections/dataset/dataset-action-buttons/edit-dataset-menu/EditDatasetMenu'
 import { DatasetMockRepository } from '@/stories/dataset/DatasetMockRepository'
-import { QueryParamKey } from '@/sections/Route.enum'
+import { QueryParamKey, Route } from '@/sections/Route.enum'
 import { DatasetNonNumericVersion } from '@/dataset/domain/models/Dataset'
 import { WithRepositories } from '@tests/component/WithRepositories'
+import { useLocation } from 'react-router-dom'
+
+function LocationDisplay() {
+  const location = useLocation()
+  return <output aria-label="Current location">{`${location.pathname}${location.search}`}</output>
+}
 
 describe('EditDatasetMenu', () => {
   it('renders the EditDatasetMenu if the user has update dataset permissions', () => {
@@ -34,6 +40,35 @@ describe('EditDatasetMenu', () => {
     cy.findByRole('button', { name: 'Permissions' }).should('exist')
     cy.findByRole('button', { name: 'Private URL' }).should('exist')
     cy.findByRole('button', { name: 'Deaccession Dataset' }).should('exist')
+  })
+  ;[
+    { version: () => DatasetVersionMother.createReleased(), expectedVersion: '1.0' },
+    { version: () => DatasetVersionMother.createDraft(), expectedVersion: 'DRAFT' }
+  ].forEach(({ version, expectedVersion }) => {
+    it(`opens Thumbnails + Widgets for the viewed ${expectedVersion} version instead of a placeholder modal`, () => {
+      const dataset = DatasetMother.create({
+        persistentId: 'doi:10.5072/FK2/A+B&C',
+        version: version(),
+        permissions: DatasetPermissionsMother.createWithAllAllowed(),
+        locks: []
+      })
+      cy.mountAuthenticated(
+        <WithRepositories datasetRepository={new DatasetMockRepository()}>
+          <EditDatasetMenu dataset={dataset} />
+          <LocationDisplay />
+        </WithRepositories>
+      )
+
+      cy.findByRole('button', { name: 'Edit Dataset' }).click()
+      cy.findByRole('button', { name: 'Thumbnails + Widgets' }).click()
+      cy.findByLabelText('Current location').should(($location) => {
+        const url = new URL($location.text(), 'https://frontend.example.org')
+        expect(url.pathname).to.equal(Route.EDIT_DATASET_THUMBNAILS_AND_WIDGETS)
+        expect(url.searchParams.get(QueryParamKey.PERSISTENT_ID)).to.equal(dataset.persistentId)
+        expect(url.searchParams.get(QueryParamKey.VERSION)).to.equal(expectedVersion)
+      })
+      cy.findByRole('dialog').should('not.exist')
+    })
   })
 
   it('does not render if the user is not authenticated', () => {

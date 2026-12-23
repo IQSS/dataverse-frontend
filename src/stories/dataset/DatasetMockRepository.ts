@@ -29,8 +29,14 @@ import {
   DatasetReviewSubmission
 } from '@/dataset/domain/models/DatasetCuration'
 import { DatasetNotNumberedVersion } from '@iqss/dataverse-client-javascript'
+import { DatasetThumbnailCandidate } from '@/dataset/domain/models/DatasetThumbnailCandidate'
 
 export class DatasetMockRepository implements DatasetRepository {
+  private readonly thumbnails = new Map<
+    string,
+    { image: Blob; candidate: DatasetThumbnailCandidate }
+  >()
+
   getAllWithCount: (
     collectionId: string,
     paginationInfo: DatasetPaginationInfo
@@ -346,5 +352,38 @@ export class DatasetMockRepository implements DatasetRepository {
         resolve({ inReview: true, message: 'Dataset submitted for review' })
       }, FakerHelper.loadingTimout())
     })
+  }
+
+  getThumbnailCandidates(datasetId: string | number): Promise<DatasetThumbnailCandidate[]> {
+    const stored = this.thumbnails.get(String(datasetId))
+    return Promise.resolve(stored ? [stored.candidate] : [])
+  }
+
+  getThumbnail(datasetId: string | number): Promise<Blob | undefined> {
+    return Promise.resolve(this.thumbnails.get(String(datasetId))?.image)
+  }
+
+  async setThumbnailFromFile(datasetId: string | number, fileId: number): Promise<void> {
+    const candidate = (await this.getThumbnailCandidates(datasetId)).find(
+      (candidate) => candidate.dataFileId === fileId
+    )
+    if (!candidate) throw new Error('No matching image file is configured for this story.')
+    const image = await fetch(candidate.base64Image).then((response) => response.blob())
+    this.thumbnails.set(String(datasetId), { image, candidate })
+  }
+
+  async uploadThumbnail(datasetId: string | number, image: Blob): Promise<void> {
+    const base64Image = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as string)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(image)
+    })
+    this.thumbnails.set(String(datasetId), { image, candidate: { base64Image } })
+  }
+
+  deleteThumbnail(datasetId: string | number): Promise<void> {
+    this.thumbnails.delete(String(datasetId))
+    return Promise.resolve()
   }
 }

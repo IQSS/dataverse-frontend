@@ -1,4 +1,4 @@
-import { ReadError } from '@iqss/dataverse-client-javascript'
+import { getDatasetThumbnailCandidates, ReadError } from '@iqss/dataverse-client-javascript'
 import { DatasetJSDataverseRepository } from '@/dataset/infrastructure/repositories/DatasetJSDataverseRepository'
 import { Dataset, DatasetNonNumericVersion } from '@/dataset/domain/models/Dataset'
 import { AlertMessageKey } from '@/alert/domain/models/Alert'
@@ -137,5 +137,25 @@ describe('DatasetJSDataverseRepository getByPersistentId fallbacks', () => {
       error
     )
     cy.wrap(fetchStub).should('have.been.calledOnce')
+  })
+})
+
+describe('DatasetJSDataverseRepository thumbnail candidates', () => {
+  it('filters unavailable previews at the SDK boundary without losing the custom thumbnail', () => {
+    const file = { dataFileId: 91, fileName: 'renderable.png', base64Image: 'aW1hZ2U=' }
+    const custom = { base64Image: 'Y3VzdG9t' }
+    const execute = cy
+      .stub(getDatasetThumbnailCandidates, 'execute')
+      .resolves([
+        { dataFileId: 11, fileName: 'missing-preview.png' },
+        { dataFileId: 12, fileName: 'empty-preview.png', base64Image: '' },
+        {},
+        file,
+        custom
+      ])
+    const repository = new DatasetJSDataverseRepository()
+
+    cy.wrap(repository.getThumbnailCandidates(PERSISTENT_ID)).should('deep.equal', [file, custom])
+    cy.wrap(execute).should('have.been.calledOnceWithExactly', PERSISTENT_ID)
   })
 })

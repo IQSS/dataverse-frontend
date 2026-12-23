@@ -82,7 +82,6 @@ const jsDataset = {
     uri: 'http://creativecommons.org/publicdomain/zero/1.0',
     iconUri: 'https://licensebuttons.net/p/zero/1.0/88x31.png'
   },
-  thumbnail: undefined,
   isPartOf: {
     type: JSDvObjectType.DATAVERSE,
     identifier: 'root',
@@ -302,7 +301,6 @@ const expectedDataset = {
   hasValidTermsOfAccess: true,
   hasOneTabularFileAtLeast: true,
   isValid: true,
-  thumbnail: undefined,
   privateUrl: undefined,
   fileDownloadSizes: [
     new FileDownloadSize(5, FileSizeUnit.BYTES, FileDownloadMode.ORIGINAL),
@@ -419,7 +417,6 @@ const expectedDatasetWithPublicationDate = {
   hasValidTermsOfAccess: true,
   hasOneTabularFileAtLeast: true,
   isValid: true,
-  thumbnail: undefined,
   privateUrl: undefined,
   fileDownloadSizes: [
     new FileDownloadSize(5, FileSizeUnit.BYTES, FileDownloadMode.ORIGINAL),
@@ -536,7 +533,6 @@ const expectedDatasetWithNextVersionNumbers = {
   hasValidTermsOfAccess: true,
   hasOneTabularFileAtLeast: true,
   isValid: true,
-  thumbnail: undefined,
   privateUrl: undefined,
   fileDownloadSizes: [
     new FileDownloadSize(5, FileSizeUnit.BYTES, FileDownloadMode.ORIGINAL),
@@ -672,7 +668,6 @@ const expectedDatasetAlternateVersion = {
     canPublishDataset: true,
     canUpdateDataset: true
   },
-  thumbnail: undefined,
   downloadUrls: {
     original: `/api/access/dataset/doi:10.5072/FK2/B4B2MJ/versions/0.0?format=original`,
     archival: `/api/access/dataset/doi:10.5072/FK2/B4B2MJ/versions/0.0`

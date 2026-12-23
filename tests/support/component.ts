@@ -54,7 +54,7 @@ declare global {
         component: ReactNode,
         initialEntries?: RouterInitialEntry[]
       ) => Cypress.Chainable<MountReturn>
-      login(): Chainable<string>
+      login(username?: string, password?: string): Chainable<string>
       logout(): Chainable<JQuery<HTMLElement>>
       compareDate(date: Date, expectedDate: Date): Chainable
       setLanguage(language: string): Chainable<void>

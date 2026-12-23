@@ -95,7 +95,6 @@ export class JSDatasetMapper {
         jsDataset.isPartOf
       ),
       jsDataset.license,
-      undefined, // TODO: get dataset thumbnail from js-dataverse https://github.com/IQSS/dataverse-frontend/issues/203
       privateUrl,
       requestedVersion,
       JSDatasetMapper.toNextMajorVersion(latestPublishedVersionMajorNumber),

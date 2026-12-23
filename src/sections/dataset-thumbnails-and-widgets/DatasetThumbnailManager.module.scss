@@ -1,0 +1,52 @@
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 1rem;
+
+  img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+  }
+}
+
+.upload {
+  max-width: 36rem;
+  margin-bottom: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.legend {
+  font-size: 1rem;
+}
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+  }
+}

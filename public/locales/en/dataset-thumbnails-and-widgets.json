@@ -1,0 +1,60 @@
+{
+  "title": "Thumbnails + Widgets",
+  "tabs": {
+    "thumbnail": "Thumbnail",
+    "widgets": "Widgets"
+  },
+  "thumbnailDisplayError": "Unable to load the dataset thumbnail.",
+  "widgets": {
+    "instructions": "Copy a widget's HTML code and paste it into your website to display the published version of this dataset.",
+    "oneWidgetPerPage": "Use only one Dataverse widget per web page. The native widget script does not support multiple widgets on the same page.",
+    "unpublished": {
+      "title": "Publish this dataset to use widgets",
+      "explanation": "Widgets display publicly available datasets. This dataset has not been published, so embed code is not available yet.",
+      "howToPublish": "Return to the dataset and publish it, or submit it for review if your collection requires approval. Then return here to copy a widget."
+    },
+    "citation": {
+      "label": "Dataset citation widget code",
+      "description": "Display the dataset citation on your website. The initial widget height is 150 pixels.",
+      "copyLabel": "Copy dataset citation widget code"
+    },
+    "fullDataset": {
+      "label": "Full dataset widget code",
+      "description": "Embed the published dataset on your website. The initial widget height is 500 pixels.",
+      "copyLabel": "Copy full dataset widget code"
+    },
+    "copySuccess": "Widget code copied to clipboard.",
+    "copyError": "The widget code could not be copied. Select the code above and copy it manually.",
+    "manualCopy": "You can also select the code above and copy it manually.",
+    "done": "Done"
+  },
+  "thumbnail": {
+    "title": "Thumbnail",
+    "description": "Choose the image used to represent this dataset. Changes are applied only when you save.",
+    "locked": "This dataset is locked. Thumbnail changes are unavailable.",
+    "loading": "Loading thumbnail…",
+    "loadError": "Unable to load the dataset thumbnail and available images. Please try again.",
+    "retry": "Try again",
+    "previewAlt": "Dataset thumbnail preview",
+    "defaultAlt": "Default dataset thumbnail",
+    "upload": "Upload thumbnail",
+    "uploadHelp": "Choose a PNG or JPG/JPEG image up to 500,000 bytes. Thumbnails are displayed at 140 × 140 pixels.",
+    "chooseFile": "Select from dataset files",
+    "remove": "Remove thumbnail",
+    "validating": "Checking image…",
+    "sizeError": "The image must be no larger than 500,000 bytes.",
+    "typeError": "Choose a PNG or JPG/JPEG image. Other file types are not supported.",
+    "invalidImage": "This image could not be opened. Choose a valid PNG or JPG/JPEG image.",
+    "saveError": "Unable to save the thumbnail. Your changes have been kept. Please try again.",
+    "save": "Save Changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "pickerTitle": "Select a dataset file thumbnail",
+    "pickerHelp": "Choose an image from the dataset files.",
+    "fileId": "File ID {{id}}",
+    "useFile": "Use selected image",
+    "removeTitle": "Remove file thumbnail?",
+    "removeMessage": "The dataset will use the default thumbnail after you save. The underlying dataset file will not be deleted.",
+    "confirmRemove": "Remove thumbnail"
+  }
+}

@@ -10,7 +10,11 @@ export function CopyToClipboardButton({
   showTruncateText = true,
   tooltipText,
   iconSize,
-  disabled = false
+  disabled = false,
+  ariaLabel,
+  onCopyStart,
+  onCopy,
+  onCopyError
 }: {
   text: string
   html?: string
@@ -18,12 +22,18 @@ export function CopyToClipboardButton({
   tooltipText?: string
   iconSize?: string | number
   disabled?: boolean
+  ariaLabel?: string
+  onCopyStart?: () => void
+  onCopy?: () => void
+  onCopyError?: (error: unknown) => void
 }) {
   const { t } = useTranslation('files')
   const [copied, setCopied] = useState(false)
   const copyToClipboard = () => {
     if (disabled) return
-    const copy =
+    setCopied(false)
+    onCopyStart?.()
+    const copy = Promise.resolve().then(() =>
       html && typeof ClipboardItem !== 'undefined' && navigator.clipboard.write
         ? navigator.clipboard
             .write([
@@ -34,15 +44,18 @@ export function CopyToClipboardButton({
             ])
             .catch(() => navigator.clipboard.writeText(text))
         : navigator.clipboard.writeText(text)
+    )
 
     copy
       .then(() => {
         setCopied(true)
+        onCopy?.()
         setTimeout(() => setCopied(false), 2000)
         console.log('Text copied to clipboard!')
       })
       .catch((error) => {
         console.error('Failed to copy text:', error)
+        onCopyError?.(error)
       })
   }
 
@@ -56,6 +69,7 @@ export function CopyToClipboardButton({
         type="button"
         onClick={copyToClipboard}
         aria-disabled={disabled}
+        aria-label={ariaLabel}
         className={styles.container}>
         {showTruncateText && truncateText(text)}
         {copied ? (
