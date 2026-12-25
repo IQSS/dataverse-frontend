@@ -26,6 +26,22 @@ function transformHtmlToMarkdown(source: string): string {
   return turndownService.turndown(source)
 }
 
+function translateSubField(
+  subField: DatasetMetadataSubField,
+  t: (key: string) => string
+): DatasetMetadataSubField {
+  return Object.fromEntries(
+    Object.entries(subField).map(([name, option]) => [
+      name,
+      name === PUBLICATION_RELATION_TYPE_FIELD_NAME &&
+      typeof option === 'string' &&
+      PUBLICATION_RELATION_TYPE_VALUES.some((value) => value === option)
+        ? t(`publicationRelationTypes.${option}`)
+        : option
+    ])
+  )
+}
+
 export function DatasetMetadataFieldValueFormatted({
   metadataFieldName,
   metadataFieldValue,
@@ -33,18 +49,9 @@ export function DatasetMetadataFieldValueFormatted({
 }: DatasetMetadataFieldValueFormattedProps) {
   const { t } = useTranslation('shared')
   const displayValue = isArrayOfObjects(metadataFieldValue)
-    ? metadataFieldValue.map((subField) =>
-        Object.fromEntries(
-          Object.entries(subField).map(([name, option]) => [
-            name,
-            name === PUBLICATION_RELATION_TYPE_FIELD_NAME &&
-            typeof option === 'string' &&
-            PUBLICATION_RELATION_TYPE_VALUES.some((value) => value === option)
-              ? t(`publicationRelationTypes.${option}`)
-              : option
-          ])
-        )
-      )
+    ? metadataFieldValue.map((subField) => translateSubField(subField, t))
+    : isAnObject(metadataFieldValue)
+    ? translateSubField(metadataFieldValue as DatasetMetadataSubField, t)
     : metadataFieldName === PUBLICATION_RELATION_TYPE_FIELD_NAME &&
       typeof metadataFieldValue === 'string' &&
       PUBLICATION_RELATION_TYPE_VALUES.some((value) => value === metadataFieldValue)
@@ -107,7 +114,7 @@ export function metadataFieldValueToDisplayFormat(
   }
 
   if (isAnObject(metadataFieldValue)) {
-    return joinObjectValues(metadataFieldValue, separator)
+    return joinSubFields(metadataFieldValue, metadataBlockInfo, metadataFieldName)
   }
 
   return metadataFieldValue
@@ -119,10 +126,6 @@ export function isArrayOfObjects(variable: unknown): variable is object[] {
 
 function isAnObject(variable: unknown): variable is object {
   return typeof variable === 'object' && variable !== null
-}
-
-function joinObjectValues(obj: object, separator: string): string {
-  return Object.values(obj).join(separator)
 }
 
 export function joinSubFields(
