@@ -226,6 +226,81 @@ describe('RichTextEditor', () => {
       cy.findByLabelText('Ordered list').should('have.attr', 'aria-pressed', 'true')
     })
 
+    it('should preserve Heading 1 when applying an Unordered list', () => {
+      cy.mount(<RichTextEditor editorContentId={editorContentId} />)
+
+      cy.get(`#${editorContentId}`).type(textToType)
+      cy.get(`#${editorContentId}`).type('{selectall}')
+      cy.findByLabelText('Heading 1').click()
+      cy.findByLabelText('Unordered list').click()
+
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<ul class="${RichTextEditorCustomClasses.BULLET_LIST}"><li><h1 class="${RichTextEditorCustomClasses.HEADING}">${textToType}</h1></li></ul>`
+      )
+      cy.findByLabelText('Heading 1').should('have.attr', 'aria-pressed', 'true')
+      cy.findByLabelText('Unordered list').should('have.attr', 'aria-pressed', 'true')
+    })
+
+    it('should preserve Heading 2 when applying an Ordered list', () => {
+      cy.mount(<RichTextEditor editorContentId={editorContentId} />)
+
+      cy.get(`#${editorContentId}`).type(textToType)
+      cy.get(`#${editorContentId}`).type('{selectall}')
+      cy.findByLabelText('Heading 2').click()
+      cy.findByLabelText('Ordered list').click()
+
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<ol class="${RichTextEditorCustomClasses.ORDERED_LIST}"><li><h2 class="${RichTextEditorCustomClasses.HEADING}">${textToType}</h2></li></ol>`
+      )
+      cy.findByLabelText('Heading 2').should('have.attr', 'aria-pressed', 'true')
+      cy.findByLabelText('Ordered list').should('have.attr', 'aria-pressed', 'true')
+    })
+
+    it('should preserve an Unordered list when applying Heading 3', () => {
+      cy.mount(<RichTextEditor editorContentId={editorContentId} />)
+
+      cy.get(`#${editorContentId}`).type(textToType)
+      cy.get(`#${editorContentId}`).type('{selectall}')
+      cy.findByLabelText('Unordered list').click()
+      cy.findByLabelText('Heading 3').click()
+
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<ul class="${RichTextEditorCustomClasses.BULLET_LIST}"><li><h3 class="${RichTextEditorCustomClasses.HEADING}">${textToType}</h3></li></ul>`
+      )
+      cy.findByLabelText('Unordered list').should('have.attr', 'aria-pressed', 'true')
+      cy.findByLabelText('Heading 3').should('have.attr', 'aria-pressed', 'true')
+    })
+
+    it('should toggle heading and list independently inside a list item', () => {
+      cy.mount(<RichTextEditor editorContentId={editorContentId} />)
+
+      cy.get(`#${editorContentId}`).type(textToType)
+      cy.get(`#${editorContentId}`).type('{selectall}')
+      cy.findByLabelText('Ordered list').click()
+      cy.findByLabelText('Heading 1').click()
+
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<ol class="${RichTextEditorCustomClasses.ORDERED_LIST}"><li><h1 class="${RichTextEditorCustomClasses.HEADING}">${textToType}</h1></li></ol>`
+      )
+
+      cy.findByLabelText('Heading 1').click()
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<ol class="${RichTextEditorCustomClasses.ORDERED_LIST}"><li><p class="${RichTextEditorCustomClasses.PARAGRAPH}">${textToType}</p></li></ol>`
+      )
+
+      cy.findByLabelText('Heading 1').click()
+      cy.findByLabelText('Ordered list').click()
+      cy.get(`#${editorContentId}`).should(
+        'contain.html',
+        `<h1 class="${RichTextEditorCustomClasses.HEADING}">${textToType}</h1>`
+      )
+    })
+
     it('should apply the Code', () => {
       cy.mount(<RichTextEditor editorContentId={editorContentId} />)
 

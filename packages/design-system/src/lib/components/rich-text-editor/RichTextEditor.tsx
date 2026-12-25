@@ -5,6 +5,7 @@ import Underline from '@tiptap/extension-underline'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import { CustomImageExtension } from './CustomImageExtension'
+import { CustomListItemExtension } from './CustomListItemExtension'
 import { EditorActions } from './EditorActions'
 import { richTextEditorDefaultLocales, RichTextEditorLocales } from './defaultLocales'
 import './RichTextEditor.scss'
@@ -107,8 +108,10 @@ export const RichTextEditor = forwardRef(
             HTMLAttributes: {
               class: RichTextEditorCustomClasses.BLOCKQUOTE
             }
-          }
+          },
+          listItem: false
         }),
+        CustomListItemExtension,
         Underline.configure({
           HTMLAttributes: {
             class: RichTextEditorCustomClasses.UNDERLINE
