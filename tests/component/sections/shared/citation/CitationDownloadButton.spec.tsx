@@ -165,7 +165,9 @@ describe('CitationDownloadButton', () => {
       })
     })
 
-    cy.findByRole('button', { name: /Copy to clipboard icon/ }).click()
+    cy.findByRole('button', { name: /Copy to clipboard icon/ })
+      .should('have.attr', 'aria-disabled', 'false')
+      .click()
 
     cy.window().then((win) => {
       // eslint-disable-next-line @typescript-eslint/unbound-method
