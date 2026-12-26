@@ -8,6 +8,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Create Dataset: added an `Add "Replication Data for" to Title` button below the Title field in create mode to prepend the localized replication dataset prefix without duplicating it. (#1116)
+
 ### Changed
 
 ### Fixed

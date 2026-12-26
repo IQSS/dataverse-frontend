@@ -101,7 +101,9 @@
       "submitting": "Formulario enviándose",
       "submissionSuccess": "Envío del formulario exitoso"
     },
-    "saveDataset": "Guardar dataset"
+    "saveDataset": "Guardar dataset",
+    "addReplicationDataPrefix": "Agregar \"Datos de réplica para\" al título",
+    "replicationDataForPrefix": "Datos de réplica para:"
   },
   "collectionForm": {
     "fields": {

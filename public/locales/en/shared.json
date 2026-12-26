@@ -101,7 +101,9 @@
       "submitting": "Form Submitting",
       "submissionSuccess": "Form submission successful"
     },
-    "saveDataset": "Save Dataset"
+    "saveDataset": "Save Dataset",
+    "addReplicationDataPrefix": "Add \"Replication Data for\" to Title",
+    "replicationDataForPrefix": "Replication Data for:"
   },
   "collectionForm": {
     "fields": {

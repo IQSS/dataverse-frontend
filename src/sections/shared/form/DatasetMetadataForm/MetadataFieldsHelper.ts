@@ -959,6 +959,21 @@ export class MetadataFieldsHelper {
     return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
   }
 
+  public static applyReplicationDataTitlePrefix(currentTitle: string, prefix: string): string {
+    const trimmedLeadingTitle = currentTitle.trimStart()
+    const normalizedPrefix = prefix.trim()
+
+    if (trimmedLeadingTitle.toLocaleLowerCase().startsWith(normalizedPrefix.toLocaleLowerCase())) {
+      return currentTitle
+    }
+
+    if (trimmedLeadingTitle.length === 0) {
+      return `${normalizedPrefix} `
+    }
+
+    return `${normalizedPrefix} ${trimmedLeadingTitle}`
+  }
+
   private static ok(kind: DateLikeKind): DateValidation {
     return { valid: true, kind }
   }

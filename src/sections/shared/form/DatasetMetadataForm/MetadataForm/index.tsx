@@ -189,6 +189,7 @@ export const MetadataForm = ({
                     <MetadataBlockFormFields
                       metadataBlock={metadataBlock}
                       datasetTemplateInstructions={datasetTemplateInstructions}
+                      showReplicationDataPrefixButton={onCreateMode}
                     />
                   </Accordion.Body>
                 </Accordion.Item>

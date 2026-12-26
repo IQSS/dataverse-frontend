@@ -14,6 +14,7 @@ import {
 } from '../../../../../../../metadata-block-info/domain/models/MetadataBlockInfo'
 import { DatasetTemplateInstruction } from '@/templates/domain/models/Template'
 import { TemplateInstructionInfo } from '@/templates/domain/models/TemplateInfo'
+import { MetadataBlockName } from '@/dataset/domain/models/Dataset'
 import { MetadataFieldsHelper } from '../../../MetadataFieldsHelper'
 
 export interface CommonFieldProps {
@@ -49,6 +50,7 @@ type DynamicMetadataFormFieldProps =
       onTemplateInstructionChange?: (instruction: TemplateInstructionInfo) => void
       suppressInstructionEditor?: boolean
       disableRequiredValidation?: boolean
+      showReplicationDataPrefixButton?: boolean
     }
   | {
       metadataFieldInfo: MetadataField
@@ -64,6 +66,7 @@ type DynamicMetadataFormFieldProps =
       onTemplateInstructionChange?: (instruction: TemplateInstructionInfo) => void
       suppressInstructionEditor?: boolean
       disableRequiredValidation?: boolean
+      showReplicationDataPrefixButton?: boolean
     }
 
 export const MetadataFormField = ({
@@ -79,7 +82,8 @@ export const MetadataFormField = ({
   templateInstructionValues,
   onTemplateInstructionChange,
   suppressInstructionEditor,
-  disableRequiredValidation
+  disableRequiredValidation,
+  showReplicationDataPrefixButton = false
 }: DynamicMetadataFormFieldProps) => {
   const {
     name,
@@ -179,6 +183,11 @@ export const MetadataFormField = ({
         childFieldNamesThatTriggerRequired={childFieldNamesThatTriggerRequired}
         fieldInstructions={fieldInstructions}
         instructionEditor={instructionEditor}
+        showReplicationDataPrefixButton={
+          showReplicationDataPrefixButton &&
+          metadataBlockName === MetadataBlockName.CITATION &&
+          name === 'title'
+        }
       />
     )
   }

@@ -107,4 +107,10 @@ describe('Create Template', () => {
     ).should('exist')
     cy.findByText('Asterisks indicate required fields').should('exist')
   })
+
+  it('does not render the Replication Data title prefix button on template creation', () => {
+    mountCreateTemplate()
+
+    cy.findByRole('button', { name: 'Add "Replication Data for" to Title' }).should('not.exist')
+  })
 })
