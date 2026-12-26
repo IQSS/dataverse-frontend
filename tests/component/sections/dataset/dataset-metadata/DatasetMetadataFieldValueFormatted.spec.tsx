@@ -519,6 +519,31 @@ describe('DatasetMetadataFieldValueFormatted component', () => {
 
     cy.contains('Horizontal Datum Name: WGS 84; Ellipsoid Name: GRS 80').should('exist')
   })
+
+  it('renders repeatable primitive array fields separated by semicolons', () => {
+    const subjectDisplayFormatInfo: MetadataBlockInfoDisplayFormat = {
+      name: 'citation',
+      displayName: 'Citation Metadata',
+      fields: {
+        subject: {
+          displayFormat: '',
+          type: 'TEXT',
+          title: 'Subject',
+          description: 'Dataset subject'
+        }
+      }
+    }
+
+    cy.mount(
+      <DatasetMetadataFieldValueFormatted
+        metadataFieldName="subject"
+        metadataFieldValue={['Medicine, Health and Life Sciences', 'Social Sciences']}
+        metadataBlockDisplayFormatInfo={subjectDisplayFormatInfo}
+      />
+    )
+
+    cy.contains('Medicine, Health and Life Sciences; Social Sciences').should('exist')
+  })
 })
 
 describe('Dataset publication relation labels', () => {

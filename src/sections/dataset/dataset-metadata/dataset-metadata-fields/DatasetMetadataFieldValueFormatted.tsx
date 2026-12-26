@@ -125,7 +125,7 @@ export function isArrayOfObjects(variable: unknown): variable is object[] {
 }
 
 function isAnObject(variable: unknown): variable is object {
-  return typeof variable === 'object' && variable !== null
+  return typeof variable === 'object' && variable !== null && !Array.isArray(variable)
 }
 
 export function joinSubFields(
