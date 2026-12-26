@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Controller, useFormContext } from 'react-hook-form'
 import useWatchFieldsThatTriggerRequired from '../useWatchFieldsThatTriggerRequired'
-import { Col, Form, Row } from '@iqss/dataverse-design-system'
+import { Button, Col, Form, Row } from '@iqss/dataverse-design-system'
 import { MetadataFieldsHelper } from '../../../../MetadataFieldsHelper'
 import { TypeMetadataFieldOptions } from '../../../../../../../../metadata-block-info/domain/models/MetadataBlockInfo'
 import { type CommonFieldProps } from '..'
@@ -16,6 +16,7 @@ interface PrimitiveProps extends CommonFieldProps {
   fieldsArrayIndex?: number
   isFieldThatMayBecomeRequired?: boolean
   childFieldNamesThatTriggerRequired?: string[]
+  showReplicationDataPrefixButton?: boolean
 }
 export const Primitive = ({
   name,
@@ -34,10 +35,11 @@ export const Primitive = ({
   fieldInstructions,
   instructionEditor,
   requiredIndicator,
-  disableRequiredValidation
+  disableRequiredValidation,
+  showReplicationDataPrefixButton = false
 }: PrimitiveProps) => {
   const { t } = useTranslation('shared', { keyPrefix: 'datasetMetadataForm' })
-  const { control } = useFormContext()
+  const { control, setFocus } = useFormContext()
 
   const builtFieldName = useMemo(
     () =>
@@ -144,6 +146,27 @@ export const Primitive = ({
                 )}
 
                 <Form.Group.Feedback type="invalid">{error?.message}</Form.Group.Feedback>
+                {showReplicationDataPrefixButton && (
+                  <div className={styles['replication-data-button-container']}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const currentTitle = typeof value === 'string' ? value : ''
+                        const nextTitle = MetadataFieldsHelper.applyReplicationDataTitlePrefix(
+                          currentTitle,
+                          t('replicationDataForPrefix')
+                        )
+                        if (nextTitle !== currentTitle) {
+                          onChange(nextTitle)
+                        }
+                        setFocus(builtFieldName)
+                      }}>
+                      {t('addReplicationDataPrefix')}
+                    </Button>
+                  </div>
+                )}
               </Col>
             </Row>
           </Col>

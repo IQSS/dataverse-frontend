@@ -2349,4 +2349,68 @@ describe('DatasetMetadataForm', () => {
       selectedTypeName
     )
   })
+
+  describe('Add Replication Data prefix button', () => {
+    it('prepends "Replication Data for: " to the Title in create mode without duplicating it', () => {
+      cy.customMount(
+        <WithRepositories datasetRepository={datasetRepository}>
+          <DatasetMetadataForm
+            mode="create"
+            collectionId="root"
+            metadataBlockInfoRepository={metadataBlockInfoRepository}
+          />
+        </WithRepositories>
+      )
+
+      const prefixButtonName = 'Add "Replication Data for" to Title'
+
+      cy.findByRole('button', { name: prefixButtonName }).should('exist')
+      cy.findByLabelText(/^Title/i).type('Foo Study')
+      cy.findByRole('button', { name: prefixButtonName }).click()
+      cy.findByLabelText(/^Title/i).should('have.value', 'Replication Data for: Foo Study')
+
+      cy.findByRole('button', { name: prefixButtonName }).click()
+      cy.findByLabelText(/^Title/i).should('have.value', 'Replication Data for: Foo Study')
+    })
+
+    it('sets the prefix cleanly when the Title is initially empty and guards case-insensitively across locales', () => {
+      cy.customMount(
+        <WithRepositories datasetRepository={datasetRepository}>
+          <DatasetMetadataForm
+            mode="create"
+            collectionId="root"
+            metadataBlockInfoRepository={metadataBlockInfoRepository}
+          />
+        </WithRepositories>
+      )
+
+      cy.findByRole('button', { name: 'Add "Replication Data for" to Title' }).click()
+      cy.findByLabelText(/^Title/i).should('have.value', 'Replication Data for: ')
+
+      cy.setLanguage('es')
+      cy.findByLabelText(/^Title/i)
+        .clear()
+        .type('  datos de réplica para: Estudio')
+      cy.findByRole('button', { name: 'Agregar "Datos de réplica para" al título' }).click()
+      cy.findByLabelText(/^Title/i).should('have.value', '  datos de réplica para: Estudio')
+      cy.setLanguage('en')
+    })
+
+    it('does not render the Replication Data prefix button in edit mode', () => {
+      cy.customMount(
+        <WithRepositories datasetRepository={datasetRepository}>
+          <DatasetMetadataForm
+            mode="edit"
+            collectionId="root"
+            metadataBlockInfoRepository={metadataBlockInfoRepository}
+            datasetPersistentID={dataset.persistentId}
+            datasetMetadaBlocksCurrentValues={dataset.metadataBlocks}
+            datasetLastUpdateTime={dataset.version.lastUpdateTime}
+          />
+        </WithRepositories>
+      )
+
+      cy.findByRole('button', { name: 'Add "Replication Data for" to Title' }).should('not.exist')
+    })
+  })
 })

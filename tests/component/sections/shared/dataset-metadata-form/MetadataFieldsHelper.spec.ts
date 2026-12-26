@@ -2118,4 +2118,48 @@ describe('MetadataFieldsHelper', () => {
       expect(MetadataFieldsHelper.isLeapYear(1900)).to.equal(false)
     })
   })
+
+  describe('applyReplicationDataTitlePrefix', () => {
+    it('returns the prefix with a trailing space when the current title is empty or whitespace', () => {
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix('', 'Replication Data for:')
+      ).to.equal('Replication Data for: ')
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix('   ', 'Replication Data for:')
+      ).to.equal('Replication Data for: ')
+    })
+
+    it('prepends the prefix to an existing title while trimming leading whitespace', () => {
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix('Foo Study', 'Replication Data for:')
+      ).to.equal('Replication Data for: Foo Study')
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix(
+          '   Foo Study',
+          'Replication Data for:'
+        )
+      ).to.equal('Replication Data for: Foo Study')
+    })
+
+    it('does not duplicate the prefix regardless of casing, leading whitespace, or locale', () => {
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix(
+          'Replication Data for: Foo Study',
+          'Replication Data for:'
+        )
+      ).to.equal('Replication Data for: Foo Study')
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix(
+          '  replication data for: Foo Study',
+          'Replication Data for:'
+        )
+      ).to.equal('  replication data for: Foo Study')
+      expect(
+        MetadataFieldsHelper.applyReplicationDataTitlePrefix(
+          'datos de réplica para: Estudio',
+          'Datos de réplica para:'
+        )
+      ).to.equal('datos de réplica para: Estudio')
+    })
+  })
 })

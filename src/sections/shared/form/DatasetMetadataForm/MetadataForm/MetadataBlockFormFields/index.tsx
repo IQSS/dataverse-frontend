@@ -9,6 +9,7 @@ interface Props {
   templateInstructionValues?: Record<string, TemplateInstructionInfo>
   onTemplateInstructionChange?: (instruction: TemplateInstructionInfo) => void
   disableRequiredValidation?: boolean
+  showReplicationDataPrefixButton?: boolean
 }
 
 export const MetadataBlockFormFields = ({
@@ -16,7 +17,8 @@ export const MetadataBlockFormFields = ({
   datasetTemplateInstructions,
   templateInstructionValues,
   onTemplateInstructionChange,
-  disableRequiredValidation
+  disableRequiredValidation,
+  showReplicationDataPrefixButton = false
 }: Props) => {
   const { metadataFields, name: metadataBlockName } = metadataBlock
 
@@ -32,6 +34,7 @@ export const MetadataBlockFormFields = ({
             templateInstructionValues={templateInstructionValues}
             onTemplateInstructionChange={onTemplateInstructionChange}
             disableRequiredValidation={disableRequiredValidation}
+            showReplicationDataPrefixButton={showReplicationDataPrefixButton}
           />
         )
       })}
