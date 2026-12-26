@@ -220,7 +220,7 @@ describe('metadataFieldValueToDisplayFormat', () => {
   })
 
   describe('when metadataFieldValue is a single object', () => {
-    it('should join object values with semicolon separator', () => {
+    it('should format single object using joinSubFields', () => {
       const metadataFieldValue = {
         field1: 'value1',
         field2: 'value2',
@@ -233,7 +233,90 @@ describe('metadataFieldValueToDisplayFormat', () => {
         'testField'
       )
 
-      expect(result).equal('value1;value2;value3')
+      expect(result).equal('value1: value2: value3')
+    })
+
+    it('should apply #NAME and #VALUE child displayFormats for single-valued compound fields', () => {
+      const geodeticDisplayFormatInfo: MetadataBlockInfoDisplayFormat = {
+        name: 'geospatial',
+        displayName: 'Geospatial Metadata',
+        fields: {
+          geodeticModel: {
+            displayFormat: ';',
+            type: 'NONE',
+            title: 'Geodetic Model',
+            description: 'Geodetic model parameters'
+          },
+          horizontalDatumName: {
+            displayFormat: '#NAME: #VALUE',
+            type: 'TEXT',
+            title: 'Horizontal Datum Name',
+            description: 'Horizontal datum name'
+          },
+          ellipsoidName: {
+            displayFormat: '#NAME: #VALUE',
+            type: 'TEXT',
+            title: 'Ellipsoid Name',
+            description: 'Ellipsoid name'
+          }
+        }
+      }
+
+      const result = metadataFieldValueToDisplayFormat(
+        {
+          horizontalDatumName: 'WGS 84',
+          ellipsoidName: 'WGS 84'
+        },
+        geodeticDisplayFormatInfo,
+        'geodeticModel'
+      )
+
+      expect(result).equal('Horizontal Datum Name: WGS 84; Ellipsoid Name: WGS 84')
+    })
+
+    it('should apply explicit label child displayFormats for single-valued compound fields', () => {
+      const dimensionsDisplayFormatInfo: MetadataBlockInfoDisplayFormat = {
+        name: '3dobjects',
+        displayName: '3D Objects Metadata',
+        fields: {
+          '3dObjectDimensions': {
+            displayFormat: ';',
+            type: 'NONE',
+            title: 'Object Dimensions',
+            description: 'General measurements of the physical object'
+          },
+          '3dLength': {
+            displayFormat: 'Length: #VALUE',
+            type: 'TEXT',
+            title: 'Length',
+            description: 'Rough length'
+          },
+          '3dWidth': {
+            displayFormat: 'Width: #VALUE',
+            type: 'TEXT',
+            title: 'Width',
+            description: 'Rough width'
+          },
+          '3dUnit': {
+            displayFormat: 'Unit: #VALUE',
+            type: 'TEXT',
+            title: 'Unit',
+            description: 'Unit of measurement'
+          }
+        }
+      }
+
+      const result = metadataFieldValueToDisplayFormat(
+        {
+          '3dLength': '10',
+          '3dWidth': '5',
+          '3dUnit': 'cm'
+        },
+        dimensionsDisplayFormatInfo,
+        '3dObjectDimensions'
+      )
+
+      expect(result).equal('Length: 10; Width: 5; Unit: cm')
     })
 
     it('should handle empty object', () => {
@@ -395,6 +478,71 @@ describe('DatasetMetadataFieldValueFormatted component', () => {
     )
 
     cy.contains(value)
+  })
+
+  it('renders child field names for single-valued compound fields using displayFormat', () => {
+    const geodeticDisplayFormatInfo: MetadataBlockInfoDisplayFormat = {
+      name: 'geospatial',
+      displayName: 'Geospatial Metadata',
+      fields: {
+        geodeticModel: {
+          displayFormat: ';',
+          type: 'NONE',
+          title: 'Geodetic Model',
+          description: 'Geodetic model parameters'
+        },
+        horizontalDatumName: {
+          displayFormat: '#NAME: #VALUE',
+          type: 'TEXT',
+          title: 'Horizontal Datum Name',
+          description: 'Horizontal datum name'
+        },
+        ellipsoidName: {
+          displayFormat: '#NAME: #VALUE',
+          type: 'TEXT',
+          title: 'Ellipsoid Name',
+          description: 'Ellipsoid name'
+        }
+      }
+    }
+
+    cy.mount(
+      <DatasetMetadataFieldValueFormatted
+        metadataFieldName="geodeticModel"
+        metadataFieldValue={{
+          horizontalDatumName: 'WGS 84',
+          ellipsoidName: 'GRS 80'
+        }}
+        metadataBlockDisplayFormatInfo={geodeticDisplayFormatInfo}
+      />
+    )
+
+    cy.contains('Horizontal Datum Name: WGS 84; Ellipsoid Name: GRS 80').should('exist')
+  })
+
+  it('renders repeatable primitive array fields separated by semicolons', () => {
+    const subjectDisplayFormatInfo: MetadataBlockInfoDisplayFormat = {
+      name: 'citation',
+      displayName: 'Citation Metadata',
+      fields: {
+        subject: {
+          displayFormat: '',
+          type: 'TEXT',
+          title: 'Subject',
+          description: 'Dataset subject'
+        }
+      }
+    }
+
+    cy.mount(
+      <DatasetMetadataFieldValueFormatted
+        metadataFieldName="subject"
+        metadataFieldValue={['Medicine, Health and Life Sciences', 'Social Sciences']}
+        metadataBlockDisplayFormatInfo={subjectDisplayFormatInfo}
+      />
+    )
+
+    cy.contains('Medicine, Health and Life Sciences; Social Sciences').should('exist')
   })
 })
 
