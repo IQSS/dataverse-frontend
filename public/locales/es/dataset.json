@@ -392,6 +392,8 @@
       "title": "Libro de visitas",
       "description": "Selecciona un libro de visitas para que el usuario proporcione información adicional al descargar un fichero. Para obtener más información sobre libros de visitas, visita la sección <anchor>Dataset Guestbook</anchor> de la Guía del usuario.",
       "clearSelection": "Borrar selección",
+      "currentGuestbook": "Libro de visitas actual",
+      "currentGuestbookNotSelectable": "Este libro de visitas está actualmente asignado al dataset, pero no está disponible para su selección en esta colección. Seguirá asignado a menos que borres la selección o elijas otro libro de visitas.",
       "noGuestbooksEnabled": "No hay libros de visitas habilitados en {{collectionName}}. Para crear uno, vuelve a {{collectionName}}, haz clic en el botón \"Editar\" y selecciona la opción \"Dataset Guestbooks\".",
       "previewButton": "Vista previa del libro de visitas"
     },

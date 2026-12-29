@@ -11,6 +11,7 @@ import { useDataset } from '../../dataset/DatasetContext'
 import { PreviewGuestbookModal } from '@/sections/guestbooks/preview-modal/PreviewGuestbookModal'
 import { buildDatasetTermsReturnUrl } from '../datasetTermsNavigation'
 import { useGuestbookRepositories } from '@/shared/contexts/repositories/RepositoriesProvider'
+import { useGetGuestbookById } from '@/sections/dataset/dataset-guestbook/useGetGuestbookById'
 import { QueryParamKey } from '@/sections/Route.enum'
 import styles from './EditGuestbook.module.scss'
 
@@ -23,7 +24,13 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
   const { guestbookRepository } = useGuestbookRepositories()
   const { t } = useTranslation('dataset')
   const { t: tShared } = useTranslation('shared')
-  const [selectedGuestbookId, setSelectedGuestbookId] = useState<number | undefined>(undefined)
+  // undefined: selection not initialized yet. null: the user explicitly cleared
+  // the selection. A number: the selected guestbook id, which may be the
+  // dataset's current assignment even when it is not among the selectable
+  // options, so that saving without touching the editor preserves it.
+  const [selectedGuestbookId, setSelectedGuestbookId] = useState<number | null | undefined>(
+    undefined
+  )
   const [previewGuestbook, setPreviewGuestbook] = useState<Guestbook | undefined>(undefined)
   const { dataset, refreshDataset } = useDataset()
   const [searchParams] = useSearchParams()
@@ -79,60 +86,83 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
     }
   })
 
+  const currentDatasetGuestbookId = dataset?.guestbookId
+  const isCurrentGuestbookSelectable =
+    currentDatasetGuestbookId !== undefined &&
+    enabledGuestbooks.some((guestbook) => guestbook.id === currentDatasetGuestbookId)
+  // The dataset has a guestbook assigned, but it is not among the selectable
+  // options (for example, an inherited guestbook after inheritance was
+  // disabled for this collection). It stays assigned until the user
+  // explicitly clears the selection or chooses another guestbook.
+  const hasUnselectableCurrentGuestbook =
+    !isLoadingGuestbooksByCollectionId &&
+    !errorGetGuestbooksByCollectionId &&
+    currentDatasetGuestbookId !== undefined &&
+    !isCurrentGuestbookSelectable
+  const { guestbook: currentGuestbook } = useGetGuestbookById({
+    guestbookRepository,
+    guestbookId: currentDatasetGuestbookId,
+    enabled: hasUnselectableCurrentGuestbook
+  })
+
   useEffect(() => {
-    if (enabledGuestbooks.length === 0) {
-      setSelectedGuestbookId(undefined)
-      return
-    }
-
-    const currentDatasetGuestbookId = dataset?.guestbookId
-
-    if (currentDatasetGuestbookId === undefined) {
-      setSelectedGuestbookId((currentSelectedGuestbookId) =>
-        currentSelectedGuestbookId !== undefined &&
-        enabledGuestbooks.some((guestbook) => guestbook.id === currentSelectedGuestbookId)
-          ? currentSelectedGuestbookId
-          : undefined
-      )
-      return
-    }
-
-    const hasCurrentDatasetGuestbook = enabledGuestbooks.some(
-      (guestbook) => guestbook.id === currentDatasetGuestbookId
-    )
-
-    if (!hasCurrentDatasetGuestbook) {
-      setSelectedGuestbookId(undefined)
+    if (!dataset || isLoadingGuestbooksByCollectionId || errorGetGuestbooksByCollectionId) {
       return
     }
 
     setSelectedGuestbookId((currentSelectedGuestbookId) => {
-      if (
-        currentSelectedGuestbookId !== undefined &&
-        enabledGuestbooks.some((guestbook) => guestbook.id === currentSelectedGuestbookId)
-      ) {
+      // Initialize to the current assignment, even if it is not selectable,
+      // so that saving without touching the editor preserves it.
+      if (currentSelectedGuestbookId === undefined) {
+        return currentDatasetGuestbookId ?? null
+      }
+
+      // An explicit clear is a deliberate choice, keep it.
+      if (currentSelectedGuestbookId === null) {
         return currentSelectedGuestbookId
       }
 
-      return currentDatasetGuestbookId
+      // The current assignment is preserved even when it is not selectable.
+      if (currentSelectedGuestbookId === currentDatasetGuestbookId) {
+        return currentSelectedGuestbookId
+      }
+
+      // Keep the user's selection while it is still selectable.
+      if (enabledGuestbooks.some((guestbook) => guestbook.id === currentSelectedGuestbookId)) {
+        return currentSelectedGuestbookId
+      }
+
+      // The user's selection disappeared after a refresh: fall back to the
+      // current assignment instead of silently clearing it.
+      return currentDatasetGuestbookId ?? null
     })
-  }, [dataset?.guestbookId, enabledGuestbooks])
+  }, [
+    currentDatasetGuestbookId,
+    dataset,
+    enabledGuestbooks,
+    errorGetGuestbooksByCollectionId,
+    isLoadingGuestbooksByCollectionId
+  ])
 
   useEffect(() => {
-    onFormStateChange?.(selectedGuestbookId !== dataset?.guestbookId)
-  }, [dataset?.guestbookId, onFormStateChange, selectedGuestbookId])
+    onFormStateChange?.(
+      selectedGuestbookId !== undefined &&
+        selectedGuestbookId !== (currentDatasetGuestbookId ?? null)
+    )
+  }, [currentDatasetGuestbookId, onFormStateChange, selectedGuestbookId])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!dataset) {
+    if (!dataset || selectedGuestbookId === undefined) {
       return
     }
 
-    if (selectedGuestbookId === undefined) {
-      if (dataset.guestbookId === undefined) {
-        return
-      }
+    // No change: the current assignment is preserved as is.
+    if (selectedGuestbookId === (currentDatasetGuestbookId ?? null)) {
+      return
+    }
 
+    if (selectedGuestbookId === null) {
       await handleRemoveDatasetGuestbook(dataset.id)
       return
     }
@@ -173,15 +203,14 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
 
             {!isLoadingGuestbooksByCollectionId &&
               !errorGetGuestbooksByCollectionId &&
-              enabledGuestbooks.length > 0 &&
-              selectedGuestbookId !== undefined && (
+              typeof selectedGuestbookId === 'number' && (
                 <div style={{ marginTop: '10px' }}>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     style={{ marginBottom: '0.75rem' }}
-                    onClick={() => setSelectedGuestbookId(undefined)}>
+                    onClick={() => setSelectedGuestbookId(null)}>
                     {t('editTerms.guestbook.clearSelection')}
                   </Button>
                 </div>
@@ -205,8 +234,48 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
 
             {!isLoadingGuestbooksByCollectionId &&
               !errorGetGuestbooksByCollectionId &&
-              enabledGuestbooks.length > 0 && (
+              (enabledGuestbooks.length > 0 || hasUnselectableCurrentGuestbook) && (
                 <div className={styles['guestbook-list']}>
+                  {hasUnselectableCurrentGuestbook &&
+                    selectedGuestbookId === currentDatasetGuestbookId && (
+                      <div
+                        className={`${styles['guestbook-option']} ${styles['guestbook-option-selected']}`}>
+                        <div>
+                          <Form.Group.Radio
+                            name="guestbook"
+                            id={`guestbook-${currentDatasetGuestbookId}`}
+                            value={currentDatasetGuestbookId?.toString()}
+                            checked
+                            disabled
+                            onChange={() => {}}
+                            label={
+                              currentGuestbook?.name ?? t('editTerms.guestbook.currentGuestbook')
+                            }
+                          />
+                          <Form.Group.Text>
+                            {t('editTerms.guestbook.currentGuestbookNotSelectable')}
+                          </Form.Group.Text>
+                        </div>
+
+                        {currentGuestbook && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              if (onPreview) {
+                                onPreview()
+                                return
+                              }
+                              startTransition(() => {
+                                setPreviewGuestbook(currentGuestbook)
+                              })
+                            }}
+                            aria-label={t('editTerms.guestbook.previewButton')}>
+                            {t('editTerms.guestbook.previewButton')}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   {enabledGuestbooks.map((guestbook) => (
                     <div
                       key={guestbook.id}
@@ -250,9 +319,8 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
           <Button
             type="submit"
             disabled={
-              enabledGuestbooks.length === 0 ||
-              (selectedGuestbookId === undefined && dataset?.guestbookId === undefined) ||
-              selectedGuestbookId === dataset?.guestbookId ||
+              selectedGuestbookId === undefined ||
+              selectedGuestbookId === (currentDatasetGuestbookId ?? null) ||
               isLoadingAssignDatasetGuestbook ||
               isLoadingRemoveDatasetGuestbook
             }>

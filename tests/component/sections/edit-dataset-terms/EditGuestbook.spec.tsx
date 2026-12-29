@@ -621,4 +621,92 @@ describe('EditGuestbook', () => {
       /Something went wrong getting guestbooks by collection id. Try again later./
     ).should('exist')
   })
+
+  describe('when the assigned guestbook is not among the selectable options', () => {
+    const inheritedGuestbook: Guestbook = {
+      id: 99,
+      name: 'Inherited Guestbook',
+      enabled: true,
+      emailRequired: true,
+      nameRequired: false,
+      institutionRequired: false,
+      positionRequired: false,
+      customQuestions: [],
+      createTime: '2026-01-01T00:00:00.000Z',
+      dataverseId: 42
+    }
+
+    beforeEach(() => {
+      ;(guestbookRepository.getGuestbook as Cypress.Agent<sinon.SinonStub>).resolves(
+        inheritedGuestbook
+      )
+    })
+
+    it('shows the current assignment as selected and preserves it when saving without touching the editor', () => {
+      ;(guestbookRepository.assignDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+        'assignDatasetGuestbookExecute'
+      )
+      ;(guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+        'removeDatasetGuestbookExecute'
+      )
+      const onFormStateChange = cy.stub().as('onFormStateChange')
+      const dataset = DatasetMother.create({ id: 999, guestbookId: inheritedGuestbook.id })
+
+      cy.customMount(
+        withProviders(<EditGuestbook onFormStateChange={onFormStateChange} />, dataset)
+      )
+
+      cy.findByLabelText('Inherited Guestbook').should('be.checked').and('be.disabled')
+      cy.findByText(/currently assigned to the dataset/).should('exist')
+      cy.findByLabelText('Data Request Guestbook').should('not.be.checked')
+      cy.findByLabelText('Secondary Guestbook').should('not.be.checked')
+      cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+      cy.get('@onFormStateChange').should('not.have.been.calledWith', true)
+
+      cy.get('form').submit()
+
+      cy.get('@assignDatasetGuestbookExecute').should('not.have.been.called')
+      cy.get('@removeDatasetGuestbookExecute').should('not.have.been.called')
+    })
+
+    it('removes the assignment only when the selection is explicitly cleared and saved', () => {
+      const removeDatasetGuestbookStub =
+        guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>
+      removeDatasetGuestbookStub.resolves(undefined)
+      removeDatasetGuestbookStub.as('removeDatasetGuestbookExecute')
+      const dataset = DatasetMother.create({ id: 999, guestbookId: inheritedGuestbook.id })
+
+      cy.customMount(withProviders(<EditGuestbook />, dataset))
+
+      cy.findByLabelText('Inherited Guestbook').should('be.checked')
+      cy.findByRole('button', { name: 'Clear Selection' }).click()
+
+      cy.findByLabelText('Inherited Guestbook').should('not.exist')
+      cy.findByRole('button', { name: 'Save Changes' }).should('be.enabled').click()
+
+      cy.get('@removeDatasetGuestbookExecute').should('have.been.calledOnceWith', 999)
+      cy.wrap(guestbookRepository.assignDatasetGuestbook).should('not.have.been.called')
+    })
+
+    it('replaces the assignment when another guestbook is selected and saved', () => {
+      const assignDatasetGuestbookStub =
+        guestbookRepository.assignDatasetGuestbook as Cypress.Agent<sinon.SinonStub>
+      assignDatasetGuestbookStub.resolves(undefined)
+      assignDatasetGuestbookStub.as('assignDatasetGuestbookExecute')
+      const dataset = DatasetMother.create({ id: 999, guestbookId: inheritedGuestbook.id })
+
+      cy.customMount(withProviders(<EditGuestbook />, dataset))
+
+      cy.findByLabelText('Inherited Guestbook').should('be.checked')
+      cy.findByLabelText('Secondary Guestbook').click()
+      cy.findByRole('button', { name: 'Save Changes' }).should('be.enabled').click()
+
+      cy.get('@assignDatasetGuestbookExecute').should(
+        'have.been.calledOnceWith',
+        999,
+        mockGuestbooks[1].id
+      )
+      cy.wrap(guestbookRepository.removeDatasetGuestbook).should('not.have.been.called')
+    })
+  })
 })

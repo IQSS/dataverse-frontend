@@ -12,6 +12,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Fixed
 
+- Edit Guestbook: saving the editor no longer silently removes a dataset guestbook assignment that is not among the selectable options (for example, an inherited guestbook after inheritance was disabled). The current assignment is shown as selected and is preserved until it is explicitly cleared or replaced. (#1183)
+
 ### Removed
 
 ---
