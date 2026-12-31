@@ -87,7 +87,9 @@
         "header": "Opciones de descarga",
         "zip": "Descargar ZIP",
         "originalZip": "ZIP en formato original",
-        "archivalZip": "ZIP en formato de fichero (.tab)"
+        "archivalZip": "ZIP en formato de fichero (.tab)",
+        "file": "Descargar fichero",
+        "archivalFile": "Formato de fichero (.tab)"
       }
     },
     "uploadFiles": "Subir ficheros",

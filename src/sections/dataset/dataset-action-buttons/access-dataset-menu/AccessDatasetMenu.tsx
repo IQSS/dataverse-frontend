@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { DropdownButton, DropdownButtonItem, DropdownHeader } from '@iqss/dataverse-design-system'
+import {
+  DropdownButton,
+  DropdownButtonItem,
+  DropdownHeader,
+  Spinner
+} from '@iqss/dataverse-design-system'
 import { Download as DownloadIcon } from 'react-bootstrap-icons'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'react-toastify'
@@ -20,7 +25,37 @@ import {
   EMPTY_GUESTBOOK_RESPONSE,
   requestSignedDownloadUrlFromAccessApi
 } from '@/shared/helpers/DownloadHelper'
+import { SingleDownloadableFile } from './useSingleDownloadableFile'
 // TODO: add compute feature
+
+interface CanAccessDatasetFilesParams {
+  version: DatasetVersion
+  permissions: DatasetPermissions
+  fileDownloadSizes: FileDownloadSize[]
+  fileStore: string | undefined
+}
+
+export function canAccessDatasetFiles({
+  version,
+  permissions,
+  fileDownloadSizes,
+  fileStore
+}: CanAccessDatasetFilesParams): boolean {
+  const filesToDownloadSizeIsZero =
+    fileDownloadSizes.map(({ value }) => value).reduce((acc, curr) => acc + curr, 0) === 0
+
+  if (
+    filesToDownloadSizeIsZero ||
+    !permissions.canDownloadFiles ||
+    (version.publishingStatus === DatasetPublishingStatus.DEACCESSIONED &&
+      !permissions.canUpdateDataset)
+  ) {
+    return false
+  }
+
+  // TODO: remove this when we can handle non-S3 files
+  return Boolean(fileStore?.startsWith('s3'))
+}
 
 interface AccessDatasetMenuProps {
   datasetNumericId?: number | string
@@ -33,6 +68,8 @@ interface AccessDatasetMenuProps {
   guestbookId?: number
   license?: DatasetLicense
   customTerms?: CustomTerms
+  singleDownloadableFile?: SingleDownloadableFile
+  isLoadingSingleDownloadableFile?: boolean
 }
 
 export function AccessDatasetMenu({
@@ -45,12 +82,14 @@ export function AccessDatasetMenu({
   persistentId,
   guestbookId,
   license,
-  customTerms
+  customTerms,
+  singleDownloadableFile,
+  isLoadingSingleDownloadableFile = false
 }: AccessDatasetMenuProps) {
   const { t } = useTranslation('dataset')
   const [showDownloadWithTermsAndGuestbookModal, setShowDownloadWithTermsAndGuestbookModal] =
     useState(false)
-  const [selectedDownloadFormat, setSelectedDownloadFormat] = useState<FileDownloadMode>(
+  const [selectedDownloadFormat, setSelectedDownloadFormat] = useState<string | FileDownloadMode>(
     FileDownloadMode.ORIGINAL
   )
   const isDraft = version.publishingStatus === DatasetPublishingStatus.DRAFT
@@ -61,26 +100,13 @@ export function AccessDatasetMenu({
   const shouldShowModal =
     !bypassTermsGuard && (hasGuestbook || hasCustomTerms || hasNonDefaultLicense)
 
-  const flesToDownloadSizeIsZero =
-    fileDownloadSizes.map(({ value }) => value).reduce((acc, curr) => acc + curr, 0) === 0
-
-  if (
-    flesToDownloadSizeIsZero ||
-    !permissions.canDownloadFiles ||
-    (version.publishingStatus === DatasetPublishingStatus.DEACCESSIONED &&
-      !permissions.canUpdateDataset)
-  ) {
-    return <></>
-  }
-
-  // TODO: remove this when we can handle non-S3 files
-  if (!fileStore?.startsWith('s3')) {
+  if (!canAccessDatasetFiles({ version, permissions, fileDownloadSizes, fileStore })) {
     return <></>
   }
 
   const handleDownloadWithGuestbook = (
     event: React.MouseEvent<HTMLElement>,
-    mode: FileDownloadMode
+    mode: string | FileDownloadMode
   ) => {
     event.preventDefault()
     setSelectedDownloadFormat(mode)
@@ -103,6 +129,8 @@ export function AccessDatasetMenu({
           fileDownloadSizes={fileDownloadSizes}
           requiresTermsOrGuestbook={shouldShowModal}
           onDownloadWithGuestbook={handleDownloadWithGuestbook}
+          singleDownloadableFile={singleDownloadableFile}
+          isLoadingSingleDownloadableFile={isLoadingSingleDownloadableFile}
         />
         <DatasetExploreOptions persistentId={persistentId} />
       </DropdownButton>
@@ -110,7 +138,8 @@ export function AccessDatasetMenu({
         <DownloadWithTermsAndGuestbookModal
           show={showDownloadWithTermsAndGuestbookModal}
           handleClose={() => setShowDownloadWithTermsAndGuestbookModal(false)}
-          datasetId={datasetNumericId} // TODO: we should allow this to pass persistentId when we have the backend support for guestbook submission with persistentId
+          fileId={singleDownloadableFile?.id}
+          datasetId={singleDownloadableFile ? undefined : datasetNumericId} // TODO: we should allow this to pass persistentId when we have the backend support for guestbook submission with persistentId
           datasetPersistentId={persistentId}
           guestbookId={guestbookId}
           format={selectedDownloadFormat}
@@ -127,7 +156,12 @@ interface DatasetDownloadOptionsProps {
   hasOneTabularFileAtLeast: boolean
   fileDownloadSizes: FileDownloadSize[]
   requiresTermsOrGuestbook: boolean
-  onDownloadWithGuestbook: (event: React.MouseEvent<HTMLElement>, mode: FileDownloadMode) => void
+  onDownloadWithGuestbook: (
+    event: React.MouseEvent<HTMLElement>,
+    mode: string | FileDownloadMode
+  ) => void
+  singleDownloadableFile?: SingleDownloadableFile
+  isLoadingSingleDownloadableFile: boolean
 }
 
 const DatasetDownloadOptions = ({
@@ -135,7 +169,9 @@ const DatasetDownloadOptions = ({
   hasOneTabularFileAtLeast,
   fileDownloadSizes,
   requiresTermsOrGuestbook,
-  onDownloadWithGuestbook
+  onDownloadWithGuestbook,
+  singleDownloadableFile,
+  isLoadingSingleDownloadableFile
 }: DatasetDownloadOptionsProps) => {
   const { t, i18n } = useTranslation('dataset')
   const { t: tFiles } = useTranslation('files')
@@ -143,21 +179,22 @@ const DatasetDownloadOptions = ({
 
   const handleDirectDownload = (
     event: React.MouseEvent<HTMLElement>,
-    mode: FileDownloadMode
+    mode: string | FileDownloadMode
   ): void => {
     if (requiresTermsOrGuestbook) {
       onDownloadWithGuestbook(event, mode)
       return
     }
 
-    if (datasetNumericId === undefined) {
+    if (singleDownloadableFile === undefined && datasetNumericId === undefined) {
       return
     }
 
     event.preventDefault()
     void requestSignedDownloadUrlFromAccessApi({
       accessRepository,
-      datasetId: datasetNumericId,
+      datasetId: singleDownloadableFile ? undefined : datasetNumericId,
+      fileId: singleDownloadableFile?.id,
       fileIds: undefined,
       guestbookResponse: EMPTY_GUESTBOOK_RESPONSE,
       format: mode
@@ -174,6 +211,36 @@ const DatasetDownloadOptions = ({
   function getFormattedFileSize(mode: FileDownloadMode): string {
     const foundSize = fileDownloadSizes.find((size) => size.mode === mode)
     return foundSize ? foundSize.toString(i18n.language || i18n.resolvedLanguage) : ''
+  }
+
+  if (isLoadingSingleDownloadableFile) {
+    return (
+      <DropdownButtonItem disabled>
+        <Spinner animation="border" size="sm" />
+      </DropdownButtonItem>
+    )
+  }
+
+  if (singleDownloadableFile) {
+    return singleDownloadableFile.isTabular ? (
+      <>
+        <DropdownButtonItem
+          onClick={(event) => handleDirectDownload(event, FileDownloadMode.ORIGINAL)}>
+          {t('datasetActionButtons.accessDataset.downloadOptions.file')} (
+          {getFormattedFileSize(FileDownloadMode.ORIGINAL)})
+        </DropdownButtonItem>
+        <DropdownButtonItem onClick={(event) => handleDirectDownload(event, 'tab')}>
+          {t('datasetActionButtons.accessDataset.downloadOptions.archivalFile')} (
+          {getFormattedFileSize(FileDownloadMode.ARCHIVAL)})
+        </DropdownButtonItem>
+      </>
+    ) : (
+      <DropdownButtonItem
+        onClick={(event) => handleDirectDownload(event, FileDownloadMode.ORIGINAL)}>
+        {t('datasetActionButtons.accessDataset.downloadOptions.file')} (
+        {getFormattedFileSize(FileDownloadMode.ORIGINAL)})
+      </DropdownButtonItem>
+    )
   }
 
   return hasOneTabularFileAtLeast ? (

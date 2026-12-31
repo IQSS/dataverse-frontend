@@ -87,7 +87,9 @@
         "header": "Download Options",
         "zip": "Download ZIP",
         "originalZip": "Original Format ZIP",
-        "archivalZip": "Archival Format (.tab) ZIP"
+        "archivalZip": "Archival Format (.tab) ZIP",
+        "file": "Download File",
+        "archivalFile": "Archival Format (.tab)"
       }
     },
     "uploadFiles": "Upload Files",
