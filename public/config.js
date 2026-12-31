@@ -28,10 +28,16 @@ window.__APP_CONFIG__ = {
   ],
   // Default language code from the list above
   defaultLanguage: 'en',
-  // Optional branding values for homepage/footer text
+  // Optional branding values for header logo, homepage, and footer text
   branding: {
     // Used in homepage strings such as "{{dataverseName}} is a repository..."
     dataverseName: 'Harvard Dataverse'
+    // Optional custom header logo URL or path relative to the app base path (e.g. 'images/harvard-dataverse-logo.png')
+    // headerLogoUrl: '',
+    // Optional alt text for the custom header logo (defaults to branding.dataverseName or 'Dataverse')
+    // headerLogoAlt: '',
+    // Whether to display the brand title text next to a custom header logo (defaults to false when headerLogoUrl is set)
+    // showHeaderTitle: false
   },
   homepage: {
     supportUrl: 'https://support.dataverse.harvard.edu/'

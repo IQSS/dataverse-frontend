@@ -93,6 +93,9 @@ jobs:
           OIDC_TOKEN_ENDPOINT: ${{ secrets.PROD_OIDC_TOKEN_ENDPOINT }}
           OIDC_LOGOUT_ENDPOINT: ${{ secrets.PROD_OIDC_LOGOUT_ENDPOINT }}
           OIDC_STORAGE_KEY_PREFIX: ${{ secrets.PROD_OIDC_STORAGE_KEY_PREFIX }}
+          BRANDING_HEADER_LOGO_URL: 'images/harvard-dataverse-logo.png'
+          BRANDING_HEADER_LOGO_ALT: 'Harvard Dataverse'
+          BRANDING_SHOW_HEADER_TITLE: 'false'
         run: node ./scripts/write-runtime-config.mjs
 
       - uses: actions/upload-artifact@v4

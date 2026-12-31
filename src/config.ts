@@ -10,6 +10,40 @@ let CONFIG: AppConfig | undefined
 
 const BannerMessageSchema = z.union([z.string(), z.record(z.string(), z.string())])
 
+const HeaderLogoUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => {
+      if (value === '') {
+        return true
+      }
+      if (value.startsWith('/') || value.startsWith('./') || !value.includes(':')) {
+        return !value.startsWith('//') && !/\s/.test(value)
+      }
+      try {
+        const parsedUrl = new URL(value)
+        return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:'
+      } catch {
+        return false
+      }
+    },
+    { message: 'headerLogoUrl must be a valid http(s) URL or relative path.' }
+  )
+  .transform((value) => (value.length > 0 ? value : undefined))
+  .optional()
+
+export function resolveBrandingAssetUrl(assetUrl: string, baseUrl = '/'): string {
+  if (/^https?:\/\//i.test(assetUrl) || assetUrl.startsWith('/')) {
+    return assetUrl
+  }
+
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
+  const normalizedPath = assetUrl.replace(/^\.\//, '')
+
+  return `${normalizedBase}${normalizedPath}`
+}
+
 const AppConfigSchema = z.object({
   // When omitted or empty, defaults to the origin the app is served from,
   // e.g. when deployed as a war in the same Payara as the Dataverse backend.
@@ -34,7 +68,10 @@ const AppConfigSchema = z.object({
   ),
   branding: z
     .object({
-      dataverseName: z.string().optional()
+      dataverseName: z.string().optional(),
+      headerLogoUrl: HeaderLogoUrlSchema,
+      headerLogoAlt: z.string().optional(),
+      showHeaderTitle: z.boolean().optional()
     })
     .optional(),
   homepage: z

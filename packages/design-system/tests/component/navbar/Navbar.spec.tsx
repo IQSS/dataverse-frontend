@@ -52,4 +52,37 @@ describe('Navbar component', () => {
     cy.findByRole('link', { name: 'Sublink 1' }).should('exist')
     cy.findByRole('link', { name: 'Sublink 2' }).should('exist')
   })
+
+  it('supports hiding the brand title and custom logo alt text', () => {
+    cy.mount(
+      <Navbar
+        brand={{
+          ...brand,
+          logoAlt: 'Custom Institution Logo',
+          showTitle: false
+        }}
+      />
+    )
+
+    cy.findByAltText('Custom Institution Logo').should('exist')
+    cy.findByText('Brand Title').should('not.exist')
+  })
+
+  it('invokes onLogoError when the brand logo fails to load', () => {
+    const onLogoError = cy.spy().as('onLogoError')
+
+    cy.mount(
+      <Navbar
+        brand={{
+          ...brand,
+          logoImgSrc: '/non-existent-logo.png',
+          logoAlt: 'Custom Logo',
+          onLogoError
+        }}
+      />
+    )
+
+    cy.findByAltText('Custom Logo').trigger('error')
+    cy.get('@onLogoError').should('have.been.calledOnce')
+  })
 })
