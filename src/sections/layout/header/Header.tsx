@@ -1,9 +1,10 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { AuthContext } from 'react-oauth2-code-pkce'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Navbar } from '@iqss/dataverse-design-system'
 import dataverse_logo from '@/assets/dataverse_brand_icon.svg'
+import { requireAppConfig, resolveBrandingAssetUrl } from '@/config'
 import { Route } from '@/sections/Route.enum'
 import { useSession } from '@/sections/session/SessionContext'
 import { LoggedInHeaderActions } from './LoggedInHeaderActions'
@@ -23,6 +24,22 @@ export function Header({ notficationRepository }: HeaderProps) {
   const { pathname, search } = useLocation()
 
   const { logIn: oidcLogin } = useContext(AuthContext)
+  const { branding } = requireAppConfig()
+  const configuredLogoSrc = branding?.headerLogoUrl
+    ? resolveBrandingAssetUrl(branding.headerLogoUrl, BASENAME_URL || '/')
+    : undefined
+  const [customLogoFailed, setCustomLogoFailed] = useState(false)
+
+  useEffect(() => {
+    setCustomLogoFailed(false)
+  }, [configuredLogoSrc])
+
+  const useCustomLogo = Boolean(configuredLogoSrc) && !customLogoFailed
+  const logoImgSrc = useCustomLogo && configuredLogoSrc ? configuredLogoSrc : dataverse_logo
+  const showTitle = useCustomLogo ? branding?.showHeaderTitle ?? false : true
+  const logoAlt = useCustomLogo
+    ? branding?.headerLogoAlt?.trim() || branding?.dataverseName?.trim() || t('brandTitle')
+    : undefined
 
   const handleOidcLogIn = () => {
     const state = encodeReturnToPathInStateQueryParam(`${pathname}${search}`)
@@ -35,7 +52,10 @@ export function Header({ notficationRepository }: HeaderProps) {
       brand={{
         title: t('brandTitle'),
         href: `${BASENAME_URL}${Route.HOME}`,
-        logoImgSrc: dataverse_logo
+        logoImgSrc,
+        logoAlt,
+        showTitle,
+        onLogoError: useCustomLogo ? () => setCustomLogoFailed(true) : undefined
       }}
       className={styles.navbar}>
       <LanguageSwitcher />

@@ -4,11 +4,15 @@ import { NavbarDropdown } from './navbar-dropdown/NavbarDropdown'
 import { Container } from '../grid/Container'
 import { PropsWithChildren } from 'react'
 import { NavbarLink } from './NavbarLink'
+import styles from './Navbar.module.scss'
 
 interface Brand {
   title: string
   href: string
   logoImgSrc: string
+  logoAlt?: string
+  showTitle?: boolean
+  onLogoError?: () => void
 }
 
 export interface NavbarProps {
@@ -17,12 +21,19 @@ export interface NavbarProps {
 }
 
 function Navbar({ brand, className, children }: PropsWithChildren<NavbarProps>) {
+  const showTitle = brand.showTitle ?? true
+
   return (
     <NavbarBS collapseOnSelect bg="light" expand="lg" sticky="top" className={className}>
       <Container>
         <NavbarBS.Brand href={brand.href}>
-          <img width="28" height="28" src={brand.logoImgSrc} alt="Brand Logo Image" />
-          {brand.title}
+          <img
+            src={brand.logoImgSrc}
+            alt={brand.logoAlt ?? (showTitle ? 'Brand Logo Image' : brand.title)}
+            className={showTitle ? styles.logo : styles['logo-full']}
+            onError={brand.onLogoError}
+          />
+          {showTitle && brand.title}
         </NavbarBS.Brand>
         <NavbarBS.Toggle aria-controls="responsive-navbar-nav" />
         <NavbarBS.Collapse id="responsive-navbar-nav">

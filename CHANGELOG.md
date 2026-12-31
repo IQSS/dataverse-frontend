@@ -8,6 +8,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Support custom installation header logos via runtime config (`branding.headerLogoUrl`, `branding.headerLogoAlt`, `branding.showHeaderTitle`) and enable the official Harvard Dataverse logo automatically for production WAR builds ([#1181](https://github.com/IQSS/dataverse-frontend/issues/1181))
+
 ### Changed
 
 ### Fixed

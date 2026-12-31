@@ -19,12 +19,29 @@ if (!baseConfig || typeof baseConfig !== 'object') {
 
 const withOverride = (key, value) => (value ? { [key]: value } : {})
 const useOrigin = process.argv.includes('--use-origin')
+const showHeaderTitleEnv = process.env.BRANDING_SHOW_HEADER_TITLE
+
+const brandingOverrides = {
+  ...withOverride('headerLogoUrl', process.env.BRANDING_HEADER_LOGO_URL),
+  ...withOverride('headerLogoAlt', process.env.BRANDING_HEADER_LOGO_ALT),
+  ...(showHeaderTitleEnv !== undefined && showHeaderTitleEnv !== ''
+    ? { showHeaderTitle: showHeaderTitleEnv === 'true' }
+    : {})
+}
 
 const runtimeConfig = {
   ...baseConfig,
   ...(useOrigin
     ? { backendUrl: '' }
     : withOverride('backendUrl', process.env.DATAVERSE_BACKEND_URL)),
+  ...(baseConfig.branding || Object.keys(brandingOverrides).length > 0
+    ? {
+        branding: {
+          ...baseConfig.branding,
+          ...brandingOverrides
+        }
+      }
+    : {}),
   oidc: {
     ...baseConfig.oidc,
     ...withOverride('clientId', process.env.OIDC_CLIENT_ID),
