@@ -1006,6 +1006,34 @@ describe('Dataset', () => {
   })
 
   describe('Downloading files', () => {
+    it('downloads a single-file dataset using Download File and the single-file download API', () => {
+      cy.wrap(
+        DatasetHelper.createWithFiles(FileHelper.createMany(1)).then((dataset) =>
+          DatasetHelper.publish(dataset.persistentId)
+        )
+      )
+        .its('persistentId')
+        .then((persistentId: string) => {
+          cy.wait(1500)
+          cy.visit(`${FRONTEND_BASE_PATH}/datasets?persistentId=${persistentId}`)
+          cy.wait(1500)
+
+          cy.findByText('Files').should('exist')
+
+          cy.intercept('POST', '**/access/datafile/**').as('singleFileDownload')
+          cy.intercept('POST', '**/access/dataset/**').as('datasetZipDownload')
+
+          cy.findByRole('button', { name: 'Access Dataset' }).should('exist').click({ force: true })
+          cy.findByRole('button', { name: /^Download File/ })
+            .should('exist')
+            .click({ force: true })
+
+          cy.wait('@singleFileDownload')
+          cy.get('@datasetZipDownload.all').should('have.length', 0)
+          cy.findByText('Your download has started.').should('exist')
+        })
+    })
+
     it('downloads the dataset', () => {
       cy.wrap(
         DatasetHelper.createWithFiles(FileHelper.createMany(2)).then((dataset) =>

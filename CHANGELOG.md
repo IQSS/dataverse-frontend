@@ -10,6 +10,8 @@ This changelog follows the principles of [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- Use direct single-file download and "Download File" menu option for single-file datasets ([#1010](https://github.com/IQSS/dataverse-frontend/issues/1010))
+
 ### Fixed
 
 ### Removed

@@ -9,6 +9,12 @@ import {
   DatasetVersionMother
 } from '../../../dataset/domain/models/DatasetMother'
 import { ContactRepository } from '@/contact/domain/repositories/ContactRepository'
+import { FileRepository } from '@/files/domain/repositories/FileRepository'
+import { FileAccessOption } from '@/files/domain/models/FileCriteria'
+import { AccessRepository } from '@/access/domain/repositories/AccessRepository'
+import { AccessRepositoryProvider } from '@/sections/access/AccessRepositoryProvider'
+import { FilePreviewMother } from '../../../files/domain/models/FilePreviewMother'
+import { FileMetadataMother } from '../../../files/domain/models/FileMetadataMother'
 import { WithRepositories } from '@tests/component/WithRepositories'
 
 import { DatasetCurationStatusContext } from '@/sections/dataset/dataset-curation-status/DatasetCurationStatusContext'
@@ -114,6 +120,105 @@ describe('DatasetActionButtons', () => {
     )
 
     cy.findByRole('button', { name: 'Share' }).should('not.exist')
+  })
+
+  it('displays Download File and uses single-file download API when dataset has one downloadable file', () => {
+    const dataset = DatasetMother.create({
+      version: DatasetVersionMother.createReleased(),
+      permissions: DatasetPermissionsMother.createWithFilesDownloadAllowed(),
+      fileStore: 's3',
+      hasOneTabularFileAtLeast: true,
+      fileDownloadSizes: [
+        DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES })
+      ]
+    })
+    const singleFile = FilePreviewMother.createWithPublicAccess()
+    singleFile.id = 99
+    singleFile.metadata = FileMetadataMother.createDefault()
+
+    const mockFileRepository: FileRepository = {
+      getFilesCountInfoByDatasetPersistentId: cy.stub().resolves({
+        total: 2,
+        perFileType: [],
+        perAccess: [
+          { access: FileAccessOption.PUBLIC, count: 1 },
+          { access: FileAccessOption.RESTRICTED, count: 1 }
+        ],
+        perFileTag: []
+      }),
+      getAllByDatasetPersistentIdWithCount: cy.stub().resolves({
+        files: [singleFile, FilePreviewMother.createRestricted()],
+        totalFilesCount: 2
+      })
+    } as unknown as FileRepository
+
+    const submitDatafileStub = cy.stub().resolves('signed-url-single-file')
+    const submitDatasetStub = cy.stub().resolves('signed-url-dataset')
+    const mockAccessRepository: AccessRepository = {
+      submitGuestbookForDatafileDownload: submitDatafileStub,
+      submitGuestbookForDatasetDownload: submitDatasetStub,
+      submitGuestbookForDatafilesDownload: cy.stub().resolves('signed-url-datafiles')
+    }
+
+    cy.window().then((window) => {
+      cy.stub(window.HTMLAnchorElement.prototype, 'click').as('anchorClick')
+    })
+
+    cy.mountAuthenticated(
+      <WithRepositories
+        collectionRepository={collectionRepository}
+        datasetRepository={datasetRepository}
+        fileRepository={mockFileRepository}>
+        <AccessRepositoryProvider repository={mockAccessRepository}>
+          <DatasetActionButtons dataset={dataset} contactRepository={contactRepository} />
+        </AccessRepositoryProvider>
+      </WithRepositories>
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.findByRole('button', { name: 'Download File (2 KB)' }).should('exist').click()
+
+    cy.wrap(submitDatafileStub).should('have.been.calledOnce')
+    cy.wrap(submitDatafileStub).its('firstCall.args.0').should('eq', 99)
+    cy.wrap(submitDatasetStub).should('not.have.been.called')
+    cy.get('@anchorClick').should('have.been.calledOnce')
+  })
+
+  it('keeps ZIP download options when dataset has multiple downloadable files', () => {
+    const dataset = DatasetMother.create({
+      version: DatasetVersionMother.createReleased(),
+      permissions: DatasetPermissionsMother.createWithFilesDownloadAllowed(),
+      fileStore: 's3',
+      hasOneTabularFileAtLeast: true,
+      fileDownloadSizes: [
+        DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES }),
+        DatasetFileDownloadSizeMother.createArchival({ value: 4000, unit: FileSizeUnit.BYTES })
+      ]
+    })
+
+    const mockFileRepository: FileRepository = {
+      getFilesCountInfoByDatasetPersistentId: cy.stub().resolves({
+        total: 2,
+        perFileType: [],
+        perAccess: [{ access: FileAccessOption.PUBLIC, count: 2 }],
+        perFileTag: []
+      }),
+      getAllByDatasetPersistentIdWithCount: cy.stub()
+    } as unknown as FileRepository
+
+    cy.mountAuthenticated(
+      <WithRepositories
+        collectionRepository={collectionRepository}
+        datasetRepository={datasetRepository}
+        fileRepository={mockFileRepository}>
+        <DatasetActionButtons dataset={dataset} contactRepository={contactRepository} />
+      </WithRepositories>
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.findByRole('button', { name: 'Original Format ZIP (2 KB)' }).should('exist')
+    cy.findByRole('button', { name: 'Archival Format (.tab) ZIP (3.9 KB)' }).should('exist')
+    cy.wrap(mockFileRepository.getAllByDatasetPersistentIdWithCount).should('not.have.been.called')
   })
 })
 

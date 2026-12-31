@@ -4,8 +4,15 @@ import {
   DatasetPermissionsMother,
   DatasetVersionMother
 } from '../../../../dataset/domain/models/DatasetMother'
-import { FileSizeUnit } from '../../../../../../src/files/domain/models/FileMetadata'
-import { submitGuestbookForDatasetDownload } from '@iqss/dataverse-client-javascript'
+import {
+  FileDownloadMode,
+  FileSizeUnit
+} from '../../../../../../src/files/domain/models/FileMetadata'
+import {
+  submitGuestbookForDatafileDownload,
+  submitGuestbookForDatasetDownload
+} from '@iqss/dataverse-client-javascript'
+import { EMPTY_GUESTBOOK_RESPONSE } from '@/shared/helpers/DownloadHelper'
 import { ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessRepository } from '@/access/domain/repositories/AccessRepository'
@@ -852,5 +859,196 @@ describe('AccessDatasetMenu', () => {
     cy.get('@anchorClick').should('have.been.calledOnce')
     cy.findByRole('dialog').should('not.exist')
     cy.findByText('Your download has started.').should('exist')
+  })
+
+  it('displays Download File and uses single-file download API for a single non-tabular downloadable file', () => {
+    const version = DatasetVersionMother.createReleased()
+    const permissions = DatasetPermissionsMother.createWithFilesDownloadAllowed()
+    const fileDownloadSizes = [
+      DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES }),
+      DatasetFileDownloadSizeMother.createArchival({ value: 2000, unit: FileSizeUnit.BYTES })
+    ]
+    const submitGuestbookForDatafileDownloadStub = cy.stub().resolves('signed-url-single-file')
+    const submitGuestbookForDatasetDownloadStub = cy.stub().resolves('signed-url-dataset')
+
+    cy.window().then((window) => {
+      cy.stub(window.HTMLAnchorElement.prototype, 'click').as('anchorClick')
+    })
+
+    cy.customMount(
+      withAccessRepository(
+        <Suspense fallback="loading">
+          <TranslationPreloader>
+            <AccessDatasetMenu
+              datasetNumericId={2}
+              fileDownloadSizes={fileDownloadSizes}
+              hasOneTabularFileAtLeast={true}
+              version={version}
+              permissions={permissions}
+              fileStore="s3"
+              persistentId="doi:10.5072/FK2/ABCDEFGH"
+              singleDownloadableFile={{ id: 42, isTabular: false }}
+            />
+          </TranslationPreloader>
+        </Suspense>,
+        {
+          submitGuestbookForDatafileDownload: submitGuestbookForDatafileDownloadStub,
+          submitGuestbookForDatasetDownload: submitGuestbookForDatasetDownloadStub
+        }
+      )
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.findByRole('button', { name: 'Download File (2 KB)' }).should('exist')
+    cy.get('body').should('not.contain.text', 'ZIP')
+    cy.get('body').should('not.contain.text', 'Archival Format (.tab)')
+
+    cy.findByRole('button', { name: 'Download File (2 KB)' }).click()
+
+    cy.wrap(submitGuestbookForDatafileDownloadStub).should(
+      'have.been.calledOnceWithExactly',
+      42,
+      EMPTY_GUESTBOOK_RESPONSE,
+      FileDownloadMode.ORIGINAL
+    )
+    cy.wrap(submitGuestbookForDatasetDownloadStub).should('not.have.been.called')
+    cy.get('@anchorClick').should('have.been.calledOnce')
+    cy.findByText('Your download has started.').should('exist')
+  })
+
+  it('preserves original and archival formats without ZIP wording for a single tabular downloadable file', () => {
+    const version = DatasetVersionMother.createReleased()
+    const permissions = DatasetPermissionsMother.createWithFilesDownloadAllowed()
+    const fileDownloadSizes = [
+      DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES }),
+      DatasetFileDownloadSizeMother.createArchival({ value: 4000, unit: FileSizeUnit.BYTES })
+    ]
+    const submitGuestbookForDatafileDownloadStub = cy.stub().resolves('signed-url-single-tabular')
+    const submitGuestbookForDatasetDownloadStub = cy.stub().resolves('signed-url-dataset')
+
+    cy.window().then((window) => {
+      cy.stub(window.HTMLAnchorElement.prototype, 'click').as('anchorClick')
+    })
+
+    cy.customMount(
+      withAccessRepository(
+        <Suspense fallback="loading">
+          <TranslationPreloader>
+            <AccessDatasetMenu
+              datasetNumericId={2}
+              fileDownloadSizes={fileDownloadSizes}
+              hasOneTabularFileAtLeast={true}
+              version={version}
+              permissions={permissions}
+              fileStore="s3"
+              persistentId="doi:10.5072/FK2/ABCDEFGH"
+              singleDownloadableFile={{ id: 77, isTabular: true }}
+            />
+          </TranslationPreloader>
+        </Suspense>,
+        {
+          submitGuestbookForDatafileDownload: submitGuestbookForDatafileDownloadStub,
+          submitGuestbookForDatasetDownload: submitGuestbookForDatasetDownloadStub
+        }
+      )
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.findByRole('button', { name: 'Download File (2 KB)' }).should('exist')
+    cy.findByRole('button', { name: 'Archival Format (.tab) (3.9 KB)' }).should('exist')
+    cy.get('body').should('not.contain.text', 'ZIP')
+
+    cy.findByRole('button', { name: 'Archival Format (.tab) (3.9 KB)' }).click()
+
+    cy.wrap(submitGuestbookForDatafileDownloadStub).should(
+      'have.been.calledOnceWithExactly',
+      77,
+      EMPTY_GUESTBOOK_RESPONSE,
+      'tab'
+    )
+    cy.wrap(submitGuestbookForDatasetDownloadStub).should('not.have.been.called')
+    cy.get('@anchorClick').should('have.been.calledOnce')
+  })
+
+  it('uses single-file download API through DownloadWithTermsAndGuestbookModal when guestbook exists', () => {
+    const version = DatasetVersionMother.createReleased()
+    const permissions =
+      DatasetPermissionsMother.createWithFilesDownloadAllowedButNotUpdatePermissions()
+    const fileDownloadSizes = [
+      DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES })
+    ]
+    const guestbookRepository = createGuestbookRepository()
+    const submitGuestbookForDatafileDownloadExecute = cy
+      .stub(submitGuestbookForDatafileDownload, 'execute')
+      .resolves('/api/v1/access/datafile/test-token')
+    const submitGuestbookForDatasetDownloadExecute = cy
+      .stub(submitGuestbookForDatasetDownload, 'execute')
+      .resolves('/api/v1/access/dataset/test-token')
+
+    cy.window().then((window) => {
+      cy.stub(window.HTMLAnchorElement.prototype, 'click')
+    })
+
+    cy.customMount(
+      withGuestbookRepository(
+        <Suspense fallback="loading">
+          <TranslationPreloader>
+            <AccessDatasetMenu
+              datasetNumericId={2}
+              fileDownloadSizes={fileDownloadSizes}
+              hasOneTabularFileAtLeast={false}
+              version={version}
+              permissions={permissions}
+              fileStore="s3"
+              persistentId="doi:10.5072/FK2/ABCDEFGH"
+              guestbookId={10}
+              singleDownloadableFile={{ id: 42, isTabular: false }}
+            />
+          </TranslationPreloader>
+        </Suspense>,
+        guestbookRepository
+      )
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.findByRole('button', { name: 'Download File (2 KB)' }).click()
+    cy.findByRole('dialog').should('exist')
+    cy.findByLabelText(/name/i).type('Test User')
+    cy.findByLabelText(/email/i).type('test.user@example.com')
+    cy.findByRole('button', { name: 'Accept' }).click()
+
+    cy.wrap(submitGuestbookForDatafileDownloadExecute).should('have.been.calledOnce')
+    cy.wrap(submitGuestbookForDatafileDownloadExecute).its('firstCall.args.0').should('eq', 42)
+    cy.wrap(submitGuestbookForDatasetDownloadExecute).should('not.have.been.called')
+    cy.findByText('Your download has started.').should('exist')
+  })
+
+  it('does not show download options prematurely while resolving single downloadable file', () => {
+    const version = DatasetVersionMother.createReleased()
+    const permissions = DatasetPermissionsMother.createWithFilesDownloadAllowed()
+    const fileDownloadSizes = [
+      DatasetFileDownloadSizeMother.createOriginal({ value: 2000, unit: FileSizeUnit.BYTES })
+    ]
+
+    cy.customMount(
+      <Suspense fallback="loading">
+        <TranslationPreloader>
+          <AccessDatasetMenu
+            datasetNumericId={2}
+            fileDownloadSizes={fileDownloadSizes}
+            hasOneTabularFileAtLeast={false}
+            version={version}
+            permissions={permissions}
+            fileStore="s3"
+            persistentId="doi:10.5072/FK2/ABCDEFGH"
+            isLoadingSingleDownloadableFile={true}
+          />
+        </TranslationPreloader>
+      </Suspense>
+    )
+
+    cy.findByRole('button', { name: 'Access Dataset' }).click()
+    cy.get('body').should('not.contain.text', 'Download ZIP')
+    cy.get('body').should('not.contain.text', 'Download File')
   })
 })
