@@ -31,6 +31,11 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
   const [selectedGuestbookId, setSelectedGuestbookId] = useState<number | null | undefined>(
     undefined
   )
+  // Whether the user has edited the selection. Until they do, the selection
+  // follows the dataset's current assignment, so a refresh that brings in an
+  // assignment cannot turn the initial null into an explicit clear. Once
+  // they edit, their selection (including a deliberate clear) is kept.
+  const [hasUserEditedSelection, setHasUserEditedSelection] = useState(false)
   const [previewGuestbook, setPreviewGuestbook] = useState<Guestbook | undefined>(undefined)
   const { dataset, refreshDataset } = useDataset()
   const [searchParams] = useSearchParams()
@@ -111,9 +116,11 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
     }
 
     setSelectedGuestbookId((currentSelectedGuestbookId) => {
-      // Initialize to the current assignment, even if it is not selectable,
-      // so that saving without touching the editor preserves it.
-      if (currentSelectedGuestbookId === undefined) {
+      // Until the user edits the selection, follow the current assignment,
+      // even if it is not selectable, so that saving without touching the
+      // editor preserves it and a refresh cannot turn the initial null
+      // into an explicit clear.
+      if (!hasUserEditedSelection) {
         return currentDatasetGuestbookId ?? null
       }
 
@@ -140,6 +147,7 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
     currentDatasetGuestbookId,
     dataset,
     enabledGuestbooks,
+    hasUserEditedSelection,
     errorGetGuestbooksByCollectionId,
     isLoadingGuestbooksByCollectionId
   ])
@@ -210,7 +218,10 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
                     variant="secondary"
                     size="sm"
                     style={{ marginBottom: '0.75rem' }}
-                    onClick={() => setSelectedGuestbookId(null)}>
+                    onClick={() => {
+                      setHasUserEditedSelection(true)
+                      setSelectedGuestbookId(null)
+                    }}>
                     {t('editTerms.guestbook.clearSelection')}
                   </Button>
                 </div>
@@ -289,7 +300,10 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
                         id={`guestbook-${guestbook.id}`}
                         value={guestbook.id.toString()}
                         checked={selectedGuestbookId === guestbook.id}
-                        onChange={() => setSelectedGuestbookId(guestbook.id)}
+                        onChange={() => {
+                          setHasUserEditedSelection(true)
+                          setSelectedGuestbookId(guestbook.id)
+                        }}
                         label={guestbook.name}
                       />
 

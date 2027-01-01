@@ -622,6 +622,90 @@ describe('EditGuestbook', () => {
     ).should('exist')
   })
 
+  it('follows a guestbook assignment received on rerender when the editor is untouched', () => {
+    ;(guestbookRepository.assignDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'assignDatasetGuestbookExecute'
+    )
+    ;(guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'removeDatasetGuestbookExecute'
+    )
+    const onFormStateChange = cy.stub().as('onFormStateChange')
+
+    const Harness = () => {
+      const [dataset, setDataset] = useState<Dataset>(
+        DatasetMother.create({ id: 999, guestbookId: undefined })
+      )
+      return (
+        <>
+          {withDatasetContext(
+            <EditGuestbook onFormStateChange={onFormStateChange} />,
+            dataset
+          )}
+          <button
+            onClick={() =>
+              setDataset(DatasetMother.create({ id: 999, guestbookId: mockGuestbooks[0].id }))
+            }
+            type="button">
+            Receive Assignment
+          </button>
+        </>
+      )
+    }
+
+    cy.customMount(<Harness />)
+
+    cy.findByLabelText('Data Request Guestbook').should('not.be.checked')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+
+    cy.findByRole('button', { name: 'Receive Assignment' }).click()
+
+    cy.findByLabelText('Data Request Guestbook').should('be.checked')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+    cy.get('@onFormStateChange').should('not.have.been.calledWith', true)
+
+    cy.get('form').submit()
+
+    cy.get('@assignDatasetGuestbookExecute').should('not.have.been.called')
+    cy.get('@removeDatasetGuestbookExecute').should('not.have.been.called')
+  })
+
+  it('keeps a deliberate clear when the assignment changes on rerender', () => {
+    const removeDatasetGuestbookStub =
+      guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>
+    removeDatasetGuestbookStub.resolves(undefined)
+    removeDatasetGuestbookStub.as('removeDatasetGuestbookExecute')
+
+    const Harness = () => {
+      const [dataset, setDataset] = useState<Dataset>(
+        DatasetMother.create({ id: 999, guestbookId: mockGuestbooks[0].id })
+      )
+      return (
+        <>
+          {withDatasetContext(<EditGuestbook />, dataset)}
+          <button
+            onClick={() =>
+              setDataset(DatasetMother.create({ id: 999, guestbookId: mockGuestbooks[1].id }))
+            }
+            type="button">
+            Receive Assignment
+          </button>
+        </>
+      )
+    }
+
+    cy.customMount(<Harness />)
+
+    cy.findByLabelText('Data Request Guestbook').should('be.checked')
+    cy.findByRole('button', { name: 'Clear Selection' }).click()
+    cy.findByRole('button', { name: 'Receive Assignment' }).click()
+
+    cy.findByLabelText('Secondary Guestbook').should('not.be.checked')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.enabled').click()
+
+    cy.get('@removeDatasetGuestbookExecute').should('have.been.calledOnceWith', 999)
+    cy.wrap(guestbookRepository.assignDatasetGuestbook).should('not.have.been.called')
+  })
+
   describe('when the assigned guestbook is not among the selectable options', () => {
     const inheritedGuestbook: Guestbook = {
       id: 99,
