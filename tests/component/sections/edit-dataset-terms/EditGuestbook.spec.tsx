@@ -637,10 +637,7 @@ describe('EditGuestbook', () => {
       )
       return (
         <>
-          {withDatasetContext(
-            <EditGuestbook onFormStateChange={onFormStateChange} />,
-            dataset
-          )}
+          {withDatasetContext(<EditGuestbook onFormStateChange={onFormStateChange} />, dataset)}
           <button
             onClick={() =>
               setDataset(DatasetMother.create({ id: 999, guestbookId: mockGuestbooks[0].id }))
@@ -704,6 +701,125 @@ describe('EditGuestbook', () => {
 
     cy.get('@removeDatasetGuestbookExecute').should('have.been.calledOnceWith', 999)
     cy.wrap(guestbookRepository.assignDatasetGuestbook).should('not.have.been.called')
+  })
+
+  it('does not treat the automatic fallback as an explicit clear when an assignment arrives later', () => {
+    ;(guestbookRepository.assignDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'assignDatasetGuestbookExecute'
+    )
+    ;(guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'removeDatasetGuestbookExecute'
+    )
+    const collectionA = 'collection-a'
+    const collectionB = 'collection-b'
+
+    ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>).callsFake(
+      (collectionIdOrAlias) =>
+        Promise.resolve(collectionIdOrAlias === collectionA ? mockGuestbooks : [mockGuestbooks[0]])
+    )
+
+    const createDataset = (collectionId: string, guestbookId: number | undefined) =>
+      DatasetMother.create({
+        id: 999,
+        guestbookId,
+        hierarchy: UpwardHierarchyNodeMother.createDataset({
+          parent: UpwardHierarchyNodeMother.createCollection({ id: collectionId, name: 'Root' })
+        })
+      })
+
+    const Harness = () => {
+      const [dataset, setDataset] = useState<Dataset>(createDataset(collectionA, undefined))
+      return (
+        <>
+          {withDatasetContext(<EditGuestbook />, dataset)}
+          <button onClick={() => setDataset(createDataset(collectionB, undefined))} type="button">
+            Switch Collection
+          </button>
+          <button
+            onClick={() => setDataset(createDataset(collectionB, mockGuestbooks[0].id))}
+            type="button">
+            Receive Assignment
+          </button>
+        </>
+      )
+    }
+
+    cy.customMount(<Harness />)
+
+    cy.findByLabelText('Secondary Guestbook').click()
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.enabled')
+    // The selected guestbook disappears after the refresh and there is no
+    // current assignment, so the editor falls back to no selection.
+    cy.findByRole('button', { name: 'Switch Collection' }).click()
+    cy.findByLabelText('Data Request Guestbook').should('not.be.checked')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+
+    // The fallback was automatic, not an explicit clear: a later assignment
+    // is followed instead of being removed on save.
+    cy.findByRole('button', { name: 'Receive Assignment' }).click()
+    cy.findByLabelText('Data Request Guestbook').should('be.checked')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+
+    cy.get('form').submit()
+
+    cy.get('@assignDatasetGuestbookExecute').should('not.have.been.called')
+    cy.get('@removeDatasetGuestbookExecute').should('not.have.been.called')
+  })
+
+  it('disables Save and blocks submit when refreshing the guestbook options fails', () => {
+    ;(guestbookRepository.assignDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'assignDatasetGuestbookExecute'
+    )
+    ;(guestbookRepository.removeDatasetGuestbook as Cypress.Agent<sinon.SinonStub>).as(
+      'removeDatasetGuestbookExecute'
+    )
+    const collectionA = 'collection-a'
+    const collectionB = 'collection-b'
+
+    ;(guestbookRepository.getGuestbooksByCollectionId as Cypress.Agent<sinon.SinonStub>).callsFake(
+      (collectionIdOrAlias) =>
+        collectionIdOrAlias === collectionA
+          ? Promise.resolve(mockGuestbooks)
+          : Promise.reject(new Error('network error'))
+    )
+
+    const createDataset = (collectionId: string) =>
+      DatasetMother.create({
+        id: 999,
+        guestbookId: mockGuestbooks[0].id,
+        hierarchy: UpwardHierarchyNodeMother.createDataset({
+          parent: UpwardHierarchyNodeMother.createCollection({ id: collectionId, name: 'Root' })
+        })
+      })
+
+    const Harness = () => {
+      const [dataset, setDataset] = useState<Dataset>(createDataset(collectionA))
+      return (
+        <>
+          {withDatasetContext(<EditGuestbook />, dataset)}
+          <button onClick={() => setDataset(createDataset(collectionB))} type="button">
+            Switch Collection
+          </button>
+        </>
+      )
+    }
+
+    cy.customMount(<Harness />)
+
+    cy.findByLabelText('Secondary Guestbook').click()
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.enabled')
+
+    cy.findByRole('button', { name: 'Switch Collection' }).click()
+
+    cy.findByText(
+      /Something went wrong getting guestbooks by collection id. Try again later./
+    ).should('exist')
+    cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
+
+    cy.get('form').submit()
+
+    cy.get('@assignDatasetGuestbookExecute').should('not.have.been.called')
+    cy.get('@removeDatasetGuestbookExecute').should('not.have.been.called')
   })
 
   describe('when the assigned guestbook is not among the selectable options', () => {
@@ -791,6 +907,25 @@ describe('EditGuestbook', () => {
         mockGuestbooks[1].id
       )
       cy.wrap(guestbookRepository.removeDatasetGuestbook).should('not.have.been.called')
+    })
+
+    it('shows the generic label and no preview when the fetched guestbook is not the current assignment', () => {
+      // A stale fetch can resolve with a different guestbook than the
+      // current assignment; its name and preview must not be shown.
+      ;(guestbookRepository.getGuestbook as Cypress.Agent<sinon.SinonStub>).resolves({
+        ...inheritedGuestbook,
+        id: 100,
+        name: 'Stale Guestbook'
+      })
+      const dataset = DatasetMother.create({ id: 999, guestbookId: inheritedGuestbook.id })
+
+      cy.customMount(withProviders(<EditGuestbook />, dataset))
+
+      cy.findByLabelText('Current Guestbook').should('be.checked').and('be.disabled')
+      cy.findByLabelText('Stale Guestbook').should('not.exist')
+      // Only the two selectable guestbooks offer a preview.
+      cy.findAllByRole('button', { name: 'Preview Guestbook' }).should('have.length', 2)
+      cy.findByRole('button', { name: 'Save Changes' }).should('be.disabled')
     })
   })
 })

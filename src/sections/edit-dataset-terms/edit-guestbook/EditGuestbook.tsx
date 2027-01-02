@@ -104,64 +104,77 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
     !errorGetGuestbooksByCollectionId &&
     currentDatasetGuestbookId !== undefined &&
     !isCurrentGuestbookSelectable
-  const { guestbook: currentGuestbook } = useGetGuestbookById({
+  const { guestbook: fetchedCurrentGuestbook } = useGetGuestbookById({
     guestbookRepository,
     guestbookId: currentDatasetGuestbookId,
     enabled: hasUnselectableCurrentGuestbook
   })
+  // useGetGuestbookById keeps the previous guestbook while a new one is
+  // fetched and does not ignore stale responses, so only use the result
+  // when it is the current assignment; otherwise show the generic label
+  // and omit the preview.
+  const currentGuestbook =
+    fetchedCurrentGuestbook?.id === currentDatasetGuestbookId ? fetchedCurrentGuestbook : undefined
 
   useEffect(() => {
     if (!dataset || isLoadingGuestbooksByCollectionId || errorGetGuestbooksByCollectionId) {
       return
     }
 
-    setSelectedGuestbookId((currentSelectedGuestbookId) => {
-      // Until the user edits the selection, follow the current assignment,
-      // even if it is not selectable, so that saving without touching the
-      // editor preserves it and a refresh cannot turn the initial null
-      // into an explicit clear.
-      if (!hasUserEditedSelection) {
-        return currentDatasetGuestbookId ?? null
+    // Until the user edits the selection, follow the current assignment,
+    // even if it is not selectable, so that saving without touching the
+    // editor preserves it and a refresh cannot turn the initial null
+    // into an explicit clear.
+    if (!hasUserEditedSelection) {
+      if (selectedGuestbookId !== (currentDatasetGuestbookId ?? null)) {
+        setSelectedGuestbookId(currentDatasetGuestbookId ?? null)
       }
+      return
+    }
 
-      // An explicit clear is a deliberate choice, keep it.
-      if (currentSelectedGuestbookId === null) {
-        return currentSelectedGuestbookId
-      }
+    // Keep an explicit clear, the current assignment (even when not
+    // selectable), and a user selection that is still selectable.
+    if (
+      selectedGuestbookId === null ||
+      selectedGuestbookId === undefined ||
+      selectedGuestbookId === currentDatasetGuestbookId ||
+      enabledGuestbooks.some((guestbook) => guestbook.id === selectedGuestbookId)
+    ) {
+      return
+    }
 
-      // The current assignment is preserved even when it is not selectable.
-      if (currentSelectedGuestbookId === currentDatasetGuestbookId) {
-        return currentSelectedGuestbookId
-      }
-
-      // Keep the user's selection while it is still selectable.
-      if (enabledGuestbooks.some((guestbook) => guestbook.id === currentSelectedGuestbookId)) {
-        return currentSelectedGuestbookId
-      }
-
-      // The user's selection disappeared after a refresh: fall back to the
-      // current assignment instead of silently clearing it.
-      return currentDatasetGuestbookId ?? null
-    })
+    // The user's selection disappeared after a refresh: fall back to the
+    // current assignment instead of silently clearing it, and reset the
+    // edit intent so this automatic fallback is not later treated as an
+    // explicit clear; the selection follows subsequent assignment updates.
+    setHasUserEditedSelection(false)
+    setSelectedGuestbookId(currentDatasetGuestbookId ?? null)
   }, [
     currentDatasetGuestbookId,
     dataset,
     enabledGuestbooks,
     hasUserEditedSelection,
     errorGetGuestbooksByCollectionId,
-    isLoadingGuestbooksByCollectionId
+    isLoadingGuestbooksByCollectionId,
+    selectedGuestbookId
   ])
 
   useEffect(() => {
     onFormStateChange?.(
-      selectedGuestbookId !== undefined &&
+      hasUserEditedSelection &&
+        selectedGuestbookId !== undefined &&
         selectedGuestbookId !== (currentDatasetGuestbookId ?? null)
     )
-  }, [currentDatasetGuestbookId, onFormStateChange, selectedGuestbookId])
+  }, [currentDatasetGuestbookId, hasUserEditedSelection, onFormStateChange, selectedGuestbookId])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!dataset || selectedGuestbookId === undefined) {
+    if (
+      !dataset ||
+      selectedGuestbookId === undefined ||
+      isLoadingGuestbooksByCollectionId ||
+      errorGetGuestbooksByCollectionId
+    ) {
       return
     }
 
@@ -335,6 +348,8 @@ export function EditGuestbook({ onPreview, onFormStateChange }: EditGuestbookPro
             disabled={
               selectedGuestbookId === undefined ||
               selectedGuestbookId === (currentDatasetGuestbookId ?? null) ||
+              isLoadingGuestbooksByCollectionId ||
+              Boolean(errorGetGuestbooksByCollectionId) ||
               isLoadingAssignDatasetGuestbook ||
               isLoadingRemoveDatasetGuestbook
             }>
